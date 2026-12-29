@@ -40,6 +40,15 @@ func ghFixture(t *testing.T) string {
 	return b.String()
 }
 
+func TestGithubLoginID(t *testing.T) {
+	const other = "Iv1234567890123456"
+	if !publicClient.MatchString(defaultGithubClientID) || githubLoginID("", "") != defaultGithubClientID ||
+		githubLoginID("broken", "https://github.com/example/repo") != defaultGithubClientID ||
+		githubLoginID(other, "") != other || githubLoginID(defaultGithubClientID, other) != other {
+		t.Fatal("unexpected GitHub app selection")
+	}
+}
+
 func TestGithubInputs(t *testing.T) {
 	for _, s := range []string{"https://github.com/user/mod.git/", "user/mod"} {
 		if r, e := githubRepo(s); e != nil || r != "user/mod" {

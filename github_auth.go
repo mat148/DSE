@@ -8,6 +8,19 @@ import (
 	"time"
 )
 
+// Public registration identifier shared by DSE installations.
+const defaultGithubClientID = "Iv23li6t83ibEh9Sah1V"
+
+func githubLoginID(saved, input string) string {
+	if publicClient.MatchString(input) {
+		return input
+	}
+	if publicClient.MatchString(saved) {
+		return saved
+	}
+	return defaultGithubClientID
+}
+
 const deviceURL = "https://github.com/login/device"
 
 var publicClient = regexp.MustCompile(`^Iv\.?[0-9A-Za-z]{14,30}$`)

@@ -190,9 +190,6 @@ func (a *manager) paint(dc uintptr) {
 	if s := a.git.checks[""]; s.summary == "Update available" && !a.active {
 		info = "DSE " + s.available + " available on GitHub. Installed " + alphaVersion + "."
 	}
-	if a.git.setup && a.git.result == nil {
-		info = "GitHub setup     Enter the public client ID, then choose Connect. Open Player guide for instructions."
-	}
 	a.label(dc, info, 23, 563, 908, 26, 15, 500, slate, middle)
 }
 func shrink(r winRect, n int32) winRect {

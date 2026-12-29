@@ -37,23 +37,13 @@ replacement instructions above. Keep the previous package with its saves.
 
 PRIVATE GITHUB ACCESS
 
-One-time setup for the owner of the private repositories
+Public mods and local ZIP files need no sign-in. DSE includes the GitHub
+App client ID. Players and mod authors do not need to register an app.
+For private downloads the owner must install the shared app on selected
+repositories and grant each tester read access. The app maintainer must
+enable Any account before sharing the app across accounts.
 
-1. In a browser, visit https://github.com/settings/apps/new
-   Choose a unique name and enter the project's GitHub URL as Homepage URL.
-2. Enable Device Flow. Leave Callback URL empty and turn off Active
-   under Webhook. DSE does not need a webhook, private key or client secret.
-3. Give Repository permissions > Contents read-only access. Keep the
-   required Metadata permission and leave other permissions disabled.
-   For personal testing select Only on this account. Create the GitHub App.
-4. On its settings page, choose Install App, select your account and
-   grant access only to DSE and the private mod repositories you need.
-   Copy the public Client ID starting with Iv from General.
-
-In the launcher
-
-1. Choose Sign in. On first use paste the public client ID in the GitHub
-   field and choose Connect. Never paste a token, key or client secret.
+1. Choose Sign in. Never paste a token, key or client secret.
 2. Confirm the code in the browser at https://github.com/login/device
    and check the app and requested permissions. DSE shows the code in
    the GitHub field while waiting. Choose Cancel to stop waiting.

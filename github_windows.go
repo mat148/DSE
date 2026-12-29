@@ -15,7 +15,6 @@ type gitPanel struct {
 	token  string
 	cancel context.CancelFunc
 	result chan func()
-	setup  bool
 	checks map[string]ghStatus
 }
 
@@ -48,15 +47,9 @@ func (a *manager) gitButtons() {
 		label = "Cancel"
 	} else if a.git.token != "" {
 		label = "Sign out"
-	} else if a.git.setup {
-		label = "Connect"
 	}
 	a.title(uiSign, label)
 	a.title(uiGithub, "Add / link")
-	if a.git.setup {
-		a.title(uiGithub, "Back")
-		enable(a.controls[uiCheck], false)
-	}
 }
 func (a *manager) asyncGit(task func(context.Context, githubClient) func()) {
 	ctx, cancel := context.WithTimeout(context.Background(), 16*time.Minute)
@@ -90,7 +83,7 @@ func (a *manager) gitClick(id uintptr) {
 	if a.git.result != nil {
 		a.stopGit()
 		if loginCode.MatchString(raw) {
-			a.endSetup()
+			a.clearLoginField()
 		}
 		a.addLine("GitHub request cancelled.")
 		a.update()
@@ -105,24 +98,7 @@ func (a *manager) gitClick(id uintptr) {
 			a.update()
 			return
 		}
-		client := a.lib.choices.ClientID
-		if a.git.setup || publicClient.MatchString(raw) {
-			client = raw
-		}
-		if !publicClient.MatchString(client) {
-			a.git.setup = true
-			setTitle(a.controls[uiRepo], "")
-			a.placeholder("GitHub App client ID")
-			a.addLine("Enter your public GitHub App client ID (Iv…) and choose Connect. See Player guide for setup. Never enter a token or secret.")
-			a.update()
-			return
-		}
-		a.startLogin(client)
-		return
-	}
-	if a.git.setup {
-		a.endSetup()
-		a.update()
+		a.startLogin(githubLoginID(a.lib.choices.ClientID, raw))
 		return
 	}
 	if id == uiCheck {
@@ -220,8 +196,7 @@ func (a *manager) gitClick(id uintptr) {
 		}
 	})
 }
-func (a *manager) endSetup() {
-	a.git.setup = false
+func (a *manager) clearLoginField() {
 	setTitle(a.controls[uiRepo], "")
 	a.placeholder("GitHub URL or owner/repo")
 }
@@ -241,7 +216,7 @@ func (a *manager) startLogin(client string) {
 				a.error(e)
 				return
 			}
-			a.endSetup()
+			a.clearLoginField()
 			setTitle(a.controls[uiRepo], d.Code)
 			a.addLine("Waiting for GitHub approval. Enter the code shown in the GitHub field.")
 			a.asyncGit(func(ctx context.Context, g githubClient) func() {
@@ -249,7 +224,7 @@ func (a *manager) startLogin(client string) {
 				defer cancel()
 				token, err := g.authorize(ctx, client, d, pauseLogin)
 				return func() {
-					a.endSetup()
+					a.clearLoginField()
 					if err != nil {
 						a.error(err)
 						return
