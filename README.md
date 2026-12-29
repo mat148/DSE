@@ -5,7 +5,7 @@ DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
 
-[Roadmap](ROADMAP.md) · [Release notes](CHANGELOG.md) · [Testing status](docs/ACCEPTANCE.md)
+[Roadmap](ROADMAP.md) · [Version tags](https://github.com/mat148/DSE/tags) · [Release notes](CHANGELOG.md) · [Testing status](docs/ACCEPTANCE.md)
 
 ## Start here
 
@@ -18,9 +18,19 @@ DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor.
 
 **Keep using Dredmor’s launcher for classic XML mods**, including those installed through Steam Workshop. Enable them before starting the game. You can leave their files unchanged. DSE’s **Add ZIP** currently requires a DSE package containing `dse.json` and `main.lua`.
 
-Once Dredmor loads a mod, Lua scripts can respond to content exposed through the [DSE API](docs/MODDING.md). For example, a script can watch `equipment.changed` for a named weapon. Pocket Bookcases uses this two-part approach today. Dredmor loads the item and crafting recipe from a separate XML mod, and DSE adds storage behavior.
+A separate Lua mod can use content that Dredmor exposes through the [DSE API](docs/MODDING.md). Pocket Bookcases uses this approach today. Dredmor loads the item and crafting recipe from a separate XML mod, and DSE adds storage behavior.
 
-DSE cannot currently tell which Workshop mod supplied an item or check whether a specific Workshop mod is active in the game. Third-party Workshop compatibility remains unverified. The [0.39 roadmap](ROADMAP.md#039--mod-installation-and-compatibility) covers discovery, unchanged XML imports and dependency checks.
+**Steam Workshop integration is experimental. End-to-end gameplay support remains untested.**
+
+In one read-only CrossOver test with [Radiant Wizard](https://steamcommunity.com/sharedfiles/filedetails/?id=74479139), a diagnostic found all 23 spell definitions in Dredmor’s live catalog. Sixteen passed DSE’s casting checks, including helper effects. Seven used unsupported template targeting. A Lua test confirmed that `dse.can_cast_at` accepted Light Dart for a nearby monster. The player cast the spell manually. We have yet to verify a Lua-initiated cast or confirm that DSE attributes the resulting damage to the correct spell in a live Lua event.
+
+**Ideas for companion mods, still untested with Workshop content**
+
+- Award a Radiance charge when Light Dart hits and display the charges on a custom HUD.
+- Trigger a bonus when the player equips a weapon added by another mod.
+- Invoke a compatible Workshop spell from a scripted ability.
+
+Finding a spell in the game’s catalog does not prove that a character has learned it or identify which mod supplied it. The test used local files to identify Radiant Wizard. Lua cannot currently query active Workshop IDs. The [0.39 roadmap](ROADMAP.md#039--mod-installation-and-compatibility) covers discovery, unchanged XML imports and dependency checks.
 
 ## Companion repositories for mod developers
 

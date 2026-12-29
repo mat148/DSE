@@ -20,3 +20,7 @@ Format changed Go files with gofmt. Follow the [build guide](docs/BUILD.md) for 
 - For packaging, inspect the ZIP root and run the empty-library test. Keep the player package free of examples and private fixtures.
 
 Describe the behavior change, test evidence, known limitations and rollback steps. Update the player or API guide when the behavior changes. Use the issue template for reproducible bugs. Keep credentials, local configuration, real saves, raw logs, executables and game assets out of commits and issues. Report sensitive problems directly to the repository owner.
+
+## Version tags
+
+Use an annotated Git tag named `v<version>` on the exact source commit for each DSE build, including prereleases such as `v0.38.0-alpha.3`. Verify the version against the source and package before pushing the tag. Keep published tags fixed. Give a changed build a new version and tag.
