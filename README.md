@@ -1,26 +1,35 @@
 # Dredmor Script Extender
 
-DSE 0.38.0-alpha.3 runs Lua mods alongside the original 32-bit Windows game. Bring your own supported copy of Dungeons of Dredmor. This experimental build attaches a debugger and can change saves. Use disposable characters and independent backups.
+**0.38.0-alpha.3 · Private testing**
+DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor. Mods can respond to combat, add spell-bar abilities and interactive objects, and keep state across saves. You supply the game. A fresh install contains **no mods**.
 
-[Player guide](docs/START%20HERE.txt) · [Lua API and starter](docs/MODDING.md) · [Test checklist](docs/ACCEPTANCE.md)
+> DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
 
-## Start playing
+## Start here
 
-On Windows extract the complete portable ZIP to a writable directory and run DSE.exe. On Mac use DSE.app with CrossOver in your home Applications folder and the Steam bottle. The Mac wrapper requires macOS 13 or later on the build architecture. Fresh installations contain no mods. Trail Counter is available separately as DSE Starter. The Windows binary is unsigned. The Mac app is ad hoc signed.
+1. Get a trusted player build or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
+2. [Check compatibility and back up your saves](docs/PLAYERS.md). The tested game is the 32-bit Windows build of Dredmor 1.1.4. Use windowed mode at 1×.
+3. Pick a mod below. Use **Add ZIP** for its DSE package, review **Details**, then select **Enable**. Start DSE at the game’s main menu and wait for the backup check before loading a character.
+4. Save while connected. Wait for **Mod data saved**, then use **Stop DSE** and wait for disconnect before exiting.
 
-Use **Add ZIP**, read **Details**, then **Enable**. Start DSE at the main menu. Save while connected and wait for mod data confirmation. Stop DSE before exiting. Keep Data and your installed mods together when upgrading. Confirm dependencies before loading an existing character.
+## Companion repositories
 
-## Optional packages
+Each project has its own version and installation instructions. Access to each private repository is separate.
 
-| Package | What to try |
+| Project | Start here if you want to… |
 | --- | --- |
-| Smarter Monsters 1.2.0 | Pursuit, directional sight and random peaceful starts |
-| Pocket Bookcases 3.5.4 | Craftable 48-slot storage. Install the native PocketBookcases.zip separately in Dredmor and enable Conquest of the Wizardlands |
-| The Arcane Workshop 1.0.1 | Standalone developer quest with an interactive HUD, three powers, equipment bonuses, a guardian and a persistent gate |
-| DSE Starter 1.0.0 | Trail Counter, a two-file introduction to events and state |
+| [DSE Starter 1.0.0](https://github.com/mat148/DSE-Starter) | Learn Lua events with Trail Counter, a five-move gold reward |
+| [The Arcane Workshop 1.0.1](https://github.com/mat148/DSE-Arcane-Workshop) | Play a short quest with three powers, a guardian, an upgrade and an animated gate |
+| [Smarter Monsters 1.2.0](https://github.com/mat148/DSE-Smarter-Monsters) | Change pursuit, directional sight and random peaceful starts |
+| [Pocket Bookcases 3.5.4](https://github.com/mat148/DSE-Pocket-Bookcases) | Craft movable storage with Wizardlands and a separate native mod |
 
-## Build the player package
+## Documentation
 
-Use Go 1.25 or newer. Run `DSE_CORE_ONLY=1 go run ./packaging` from the repository root. Compare the SHA-256 file in dist with the built archive. On macOS with the Swift toolchain, follow with `sh packaging/build-mac.sh "$(mktemp -d)"`. This produces a Mac ZIP for the current architecture. No game files are required to compile.
+| Audience | Guides |
+| --- | --- |
+| Players | [Install, update and troubleshoot](docs/PLAYERS.md) · [Save recovery](docs/START%20HERE.txt) |
+| Mod authors | [Lua API 1, events and permissions](docs/MODDING.md) · [Workshop walkthrough](https://github.com/mat148/DSE-Arcane-Workshop/blob/main/WALKTHROUGH.md) |
+| Contributors | [Build](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) |
+| Testers | [Acceptance checklist](docs/ACCEPTANCE.md) · [Workshop results](docs/WORKSHOP-PLAYTEST.md) · [Release notes and roadmap](CHANGELOG.md) |
 
-The current release is a local candidate. Native Windows, DLC combinations and an independent install still need testing. Review licensing and asset provenance before publication. DSE is independent of Gaslamp Games.
+DSE is independent of Gaslamp Games. See [third-party notices](licenses/Notices.txt). Keep the source and builds private pending license and artwork review.
