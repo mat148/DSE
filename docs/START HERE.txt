@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.38.0-alpha.1
+DREDMOR SCRIPT EXTENDER    0.38.0-alpha.2
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -19,6 +19,12 @@ and Data together. For a fresh Windows directory, copy your Data and
 selected Mods into it. Keep one active copy. Use Open folder to inspect
 your installed packages. Fresh installations have no mods enabled.
 Check that every required mod is present before loading an old character.
+
+Trail Counter is the only included example. It starts disabled.
+Open folder to edit a copy. Change its ID before enabling both copies.
+When upgrading Windows, preserve your edited template in a separate
+folder before extracting. Mac seeds the template once in an empty Mods
+folder. The Arcane Workshop and gameplay mods are separate downloads.
 
 1. Use Add ZIP for a trusted DSE package. Check Details and click Enable.
    To update, move the previous copy out of Mods and Refresh before

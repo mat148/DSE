@@ -37,7 +37,7 @@ func manager(checkOnly: Bool = false) throws {
   if task.terminationStatus != 0 { throw SetupError("Check \(log.path) for launch errors.") }
 }
 
-// Only the signed core is managed. Never copy into Mods or Data.
+// Only the signed core is managed. The starter is an editable first-install copy.
 func prepare(_ root: URL) throws {
   let core = Bundle.main.resourceURL!.appendingPathComponent("Core")
   let names = ["DSE.exe", "MODDING.md", "START HERE.txt", "Licenses/Go.txt",
@@ -74,6 +74,18 @@ func prepare(_ root: URL) throws {
     changes.append((path, data))
   }
   for (path, data) in changes { try data.write(to: path, options: .atomic) }
+  let marker = try safe(".starter-installed")
+  let mods = try safe("Mods")
+  if !files.fileExists(atPath: marker.path) {
+    // Avoid conflicting with a template already installed under a different name.
+    if try files.contentsOfDirectory(atPath: mods.path).filter({ !$0.hasPrefix(".") }).isEmpty {
+      let staging = root.appendingPathComponent(UUID().uuidString)
+      defer { try? files.removeItem(at: staging) }
+      try files.copyItem(at: core.appendingPathComponent("Mods/trail-counter"), to: staging)
+      try files.moveItem(at: staging, to: mods.appendingPathComponent("trail-counter"))
+    }
+    try Data().write(to: marker, options: .atomic)
+  }
   if prior != next { try JSONEncoder().encode(next).write(to: manifest, options: .atomic) }
 }
 
@@ -82,10 +94,14 @@ do {
     let tmp = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? files.removeItem(at: tmp) }
     try prepare(tmp)
-    let sentinel = tmp.appendingPathComponent("Mods/local.lua")
+    let sentinel = tmp.appendingPathComponent("Mods/trail-counter/main.lua")
+    guard files.fileExists(atPath: sentinel.path) else { throw SetupError("Missing starter") }
     try Data("keep".utf8).write(to: sentinel)
     try prepare(tmp)
     guard try Data(contentsOf: sentinel) == Data("keep".utf8) else { throw SetupError("Update failed") }
+    try files.removeItem(at: sentinel.deletingLastPathComponent())
+    try prepare(tmp)
+    guard !files.fileExists(atPath: sentinel.path) else { throw SetupError("Reinstalled starter") }
   } else {
     try prepare(install)
     try manager(checkOnly: CommandLine.arguments.contains("--check"))
