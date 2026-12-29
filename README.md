@@ -5,6 +5,8 @@ DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
 
+[Roadmap](ROADMAP.md) · [Release notes](CHANGELOG.md) · [Testing status](docs/ACCEPTANCE.md)
+
 ## Start here
 
 1. Get a trusted player build or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
@@ -36,6 +38,6 @@ These are independent gameplay mods I created with DSE. Both are optional and ha
 | Players | [Install, update and troubleshoot](docs/PLAYERS.md) · [Save recovery](docs/START%20HERE.txt) |
 | Mod authors | [Lua API 1, events and permissions](docs/MODDING.md) · [Workshop walkthrough](https://github.com/mat148/DSE-Arcane-Workshop/blob/main/WALKTHROUGH.md) |
 | Contributors | [Build](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) |
-| Testers | [Acceptance checklist](docs/ACCEPTANCE.md) · [Workshop results](docs/WORKSHOP-PLAYTEST.md) · [Release notes and roadmap](CHANGELOG.md) |
+| Testers | [Acceptance checklist](docs/ACCEPTANCE.md) · [Workshop results](docs/WORKSHOP-PLAYTEST.md) |
 
 DSE is independent of Gaslamp Games. See [third-party notices](licenses/Notices.txt). Keep the source and builds private pending license and artwork review.
