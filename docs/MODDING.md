@@ -2,14 +2,12 @@
 
 DSE 0.38.0-alpha.3 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
-## Separate examples
+## Developer template and playable example
 
-A fresh installation contains no mods. Download DSE Starter separately to try Trail Counter. Use Open folder to edit a copy. Install one package at a time with Add ZIP. To edit a mod, extract it under Mods instead and use Open folder. Keep only one copy per ID.
+- **[DSE Starter](https://github.com/mat148/DSE-Starter)** is a template for creating your own mod. Copy the two files shown below, choose a unique ID and replace the sample behavior.
+- **[The Arcane Workshop](https://github.com/mat148/DSE-Arcane-Workshop)** is a playable quest and a worked example. Follow the [walkthrough](https://github.com/mat148/DSE-Arcane-Workshop/blob/main/WALKTHROUGH.md) to connect a custom resource, spell-bar abilities, a guardian and an interactive gate to persistent quest progress.
 
-- DSE Starter contains Trail Counter, the two-file example below.
-- The Arcane Workshop combines a quest, hotbar, HUD, gate, native spells, inventory and pursuit. See its README for the playthrough.
-- Smarter Monsters demonstrates vision, pursuit and the random peace preference.
-- Pocket Bookcases pairs Lua with a separate native XML mod. See [Pocket Dimension storage](#pocket-dimension-storage).
+A fresh installation contains no mods. Use **Add ZIP** to play a packaged mod. For an editable copy, use **Open folder** and extract the mod under Mods. Keep only one copy per ID.
 
 Each detected character change or game restart creates new Lua runtimes. Queued changes and actor IDs expire. A matching save can restore stored values, so reset per-connection flags on session.start. Stop DSE before editing or changing the enabled set.
 

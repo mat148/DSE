@@ -12,16 +12,22 @@ DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor.
 3. Pick a mod below. Use **Add ZIP** for its DSE package, review **Details**, then select **Enable**. Start DSE at the game’s main menu and wait for the backup check before loading a character.
 4. Save while connected. Wait for **Mod data saved**, then use **Stop DSE** and wait for disconnect before exiting.
 
-## Companion repositories
+## Companion repositories for mod developers
 
-Each project has its own version and installation instructions. Access to each private repository is separate.
+### [DSE Starter](https://github.com/mat148/DSE-Starter) · 1.0.0
 
-| Project | Start here if you want to… |
-| --- | --- |
-| [DSE Starter 1.0.0](https://github.com/mat148/DSE-Starter) | Learn Lua events with Trail Counter, a five-move gold reward |
-| [The Arcane Workshop 1.0.1](https://github.com/mat148/DSE-Arcane-Workshop) | Play a short quest with three powers, a guardian, an upgrade and an animated gate |
-| [Smarter Monsters 1.2.0](https://github.com/mat148/DSE-Smarter-Monsters) | Change pursuit, directional sight and random peaceful starts |
-| [Pocket Bookcases 3.5.4](https://github.com/mat148/DSE-Pocket-Bookcases) | Craft movable storage with Wizardlands and a separate native mod |
+Use this template to create your own Lua mod. Copy the manifest and script, give your mod a unique ID, then replace the sample reward with your own behavior. The included Trail Counter example shows how to listen for movement, save progress and request a change to the game.
+
+### [The Arcane Workshop](https://github.com/mat148/DSE-Arcane-Workshop) · 1.0.1
+
+Play a short quest that teaches you how to build a more complex DSE mod. Charge runes, raise a ward, forge a sword and summon a guardian. Then follow the [code walkthrough](https://github.com/mat148/DSE-Arcane-Workshop/blob/main/WALKTHROUGH.md) to see how the HUD, hotbar abilities, interactive gate and saved quest progress work together.
+
+## Personal mods by mat148
+
+These are independent gameplay mods I created with DSE. Both are optional and have their own installation instructions.
+
+- **[Smarter Monsters](https://github.com/mat148/DSE-Smarter-Monsters) · 1.2.0** helps pursuing monsters adjust their routes as you move, corrects directional vision and lets you choose whether monsters can randomly start peaceful.
+- **[Pocket Bookcases](https://github.com/mat148/DSE-Pocket-Bookcases) · 3.5.4** lets you craft, name and move 48-slot bookcases in the Pocket Dimension. It requires Conquest of the Wizardlands and a separate native mod.
 
 ## Documentation
 
