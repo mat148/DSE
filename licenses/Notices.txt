@@ -1,5 +1,7 @@
 Dredmor Script Extender 0.38.0-alpha.3
 
+DSE code is licensed under MIT. See DSE.txt.
+
 Independent experimental modding tool for the original Windows game.
 DSE is unaffiliated with Gaslamp Games. The game, its artwork and recordings
 are not included.

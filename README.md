@@ -58,4 +58,8 @@ These are independent gameplay mods I created with DSE. Both are optional and ha
 | Contributors | [Build](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) |
 | Testers | [Acceptance checklist](docs/ACCEPTANCE.md) · [Workshop results](docs/WORKSHOP-PLAYTEST.md) |
 
-DSE is independent of Gaslamp Games. See [third-party notices](licenses/Notices.txt). Keep the source and builds private pending license and artwork review.
+DSE is independent of Gaslamp Games. See [third-party notices](licenses/Notices.txt).
+
+## License
+
+Original code and documentation are available under the [MIT License](LICENSE). Keep the copyright and license notice with copies or substantial portions of the software. Dungeons of Dredmor and third-party materials remain subject to their own terms.

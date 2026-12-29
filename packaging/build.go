@@ -126,6 +126,7 @@ func main() {
 		"Licenses/x-text.txt":  windowsText("licenses/x-text.txt"),
 		"Licenses/x-image.txt": windowsText("licenses/x-image.txt"),
 		"Licenses/golua.txt":   windowsText("licenses/golua.txt"),
+		"Licenses/DSE.txt":     windowsText("LICENSE"),
 		"Licenses/Go.txt":      windowsText(filepath.Join(runtime.GOROOT(), "LICENSE")),
 		"Licenses/Notices.txt": windowsText("licenses/Notices.txt"),
 	}

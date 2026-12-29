@@ -12,7 +12,7 @@ go mod verify
 go run ./packaging
 ```
 
-The builder cross-compiles a 32-bit Windows GUI executable using the events and alpha build tags. It places the portable player ZIP and a matching .sha256 file in dist. The archive contains DSE.exe, two guides and five notices. Keep the directory structure when extracting. No mod belongs in the archive.
+The builder cross-compiles a 32-bit Windows GUI executable using the events and alpha build tags. It places the portable player ZIP and a matching .sha256 file in dist. The archive contains DSE.exe, two guides, the MIT license and five notices. Keep the directory structure when extracting. No mod belongs in the archive.
 
 Check the output in PowerShell using the following commands.
 

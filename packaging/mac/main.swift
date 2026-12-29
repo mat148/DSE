@@ -14,7 +14,7 @@ let wine = home.appendingPathComponent(
 // Only the signed core is managed. Never copy into Mods or Data.
 func prepare(_ root: URL) throws {
   let core = Bundle.main.resourceURL!.appendingPathComponent("Core")
-  let names = ["DSE.exe", "MODDING.md", "START HERE.txt", "Licenses/Go.txt",
+  let names = ["DSE.exe", "MODDING.md", "START HERE.txt", "Licenses/Go.txt", "Licenses/DSE.txt",
                "Licenses/Notices.txt", "Licenses/golua.txt", "Licenses/x-image.txt", "Licenses/x-text.txt"]
   func safe(_ name: String) throws -> URL {
     let path = root.appendingPathComponent(name)
