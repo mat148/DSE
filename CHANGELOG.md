@@ -1,5 +1,9 @@
 # 0.39 release notes
 
+## 0.39.1-alpha.4
+
+Update the DSE core or a ZIP mod from its version icon. The launcher checks published GitHub releases, verifies the download, backs up replaced files and requires review of changed mod code. Close the game before installing. Older launchers need this build installed manually once.
+
 ## 0.39.1-alpha.3
 
 Mod manifests now require author and url. Added per-component GitHub tag checks with warning tooltips. Removed sign-in, repository entry, the Activity panel and session logs. Updated the font parser for [GO-2026-4962](https://pkg.go.dev/vuln/GO-2026-4962). Rebuild from this revision before distributing any packages. Lua callbacks and the save format are unchanged.

@@ -1,6 +1,8 @@
 # Release acceptance
 
-## 0.39.1 alpha 3 candidate
+## 0.39.1 alpha 4 candidate
+
+CrossOver downloaded all four companion packages and verified ZIP replacements, retained backups and renewed approval requirements on test installations. Simulated failures exercised file rollback. Native Windows and sudden power loss during replacement remain unverified.
 
 Record a separate result for each platform and build. Preserve failures and skipped checks. Unit tests and synthetic mod previews do not exercise a running game.
 

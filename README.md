@@ -1,6 +1,6 @@
 # Dredmor Script Extender
 
-**0.39.1-alpha.3 · Developer preview**
+**0.39.1-alpha.4 · Developer preview**
 DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor. Mods can respond to combat, add spell-bar abilities and interactive objects, and keep state across saves. You supply the game. A fresh install contains **no mods**.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
@@ -13,14 +13,16 @@ Review [what DSE changes and sends](SECURITY.md), [build and verify the package]
 
 ## Start here
 
-1. Get a trusted player build or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
+1. [Download the player ZIP for Windows or Apple silicon with CrossOver](https://github.com/mat148/DSE/releases/tag/v0.39.1-alpha.4) or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
 2. [Check compatibility and back up your saves](docs/PLAYERS.md). The tested game is the 32-bit Windows build of Dredmor 1.1.4. Use windowed mode at 1×.
 3. Pick a mod below, choose **Add ZIP**, review **Details** and enable it.
 4. Save while connected. Wait for **Mod data saved**, then use **Stop DSE** and wait for disconnect before exiting.
 
 ## Version checks
 
-Install with **Add ZIP**. Select a mod to see its author. The refresh icon beside a version checks that component’s public GitHub tags on demand. Orange text and a warning triangle mean a newer version is available. Hover over the triangle for details. Updates are manual. Back up saves, DSE Data and the old package before replacing files. See [manifest requirements](docs/MODDING.md#github-distribution).
+Install mods with **Add ZIP**. Close Dredmor and stop monitoring. Click the refresh icon beside the DSE version or a selected mod’s version to check GitHub and install an available update. Checks include prereleases. Reopen DSE after a core update. Review changed mods and enable them again. See [updates and recovery](docs/GITHUB.md).
+
+**Coming from alpha.3 or earlier?** Install alpha.4 manually once. Preserve Mods, Data and matching game saves. The Mac build requires Apple silicon and CrossOver.
 
 Native Windows validation is still pending.
 

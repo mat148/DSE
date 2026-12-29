@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.39.1-alpha.3 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.39.1-alpha.4 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -15,7 +15,7 @@ Each detected character change or game restart creates new Lua runtimes. Queued 
 
 Every dse.json requires `author` (public display name, up to 72 characters) and `url` (the full HTTPS GitHub repository URL). Replace the example values before distributing a mod. Keep one mod per repository. Older manifests must add both fields.
 
-Version your manifest with semantic versions such as `1.2.1` or `1.2.1-alpha.10`. Match the tag to the manifest, optionally prefixing the tag with `v`. DSE compares up to 100 tags, includes prereleases and picks the highest semantic version. Tags remain visible independently of release drafts. Version checks compare version numbers and cannot detect changes published under the same version.
+Version your manifest with semantic versions such as `1.2.1` or `1.2.1-alpha.10`. Match the tag to the manifest, optionally prefixing the tag with `v`. Attach one mod ZIP (up to 2 MiB) to a public GitHub release. Keep the mod ID and repository URL stable. DSE compares up to 100 packaged releases, includes prereleases and picks the highest semantic version. Tags remain visible independently of release drafts. Version checks compare version numbers and cannot detect changes published under the same version.
 
 Put dse.json and main.lua at the ZIP root or inside one enclosing folder. Distribute the ZIP independently.
 

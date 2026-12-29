@@ -1,6 +1,6 @@
 # DSE roadmap
 
-**Current build — 0.39.1-alpha.3 · Unreleased preview · Lua API 1**
+**Current build — 0.39.1-alpha.4 · Unreleased preview · Lua API 1**
 
 The goal is to let mod authors add mechanics to the original Dungeons of Dredmor without needing a custom DSE build for each mod. Windows is the primary player platform. CrossOver is the day-to-day test environment on Mac.
 
@@ -10,7 +10,7 @@ The goal is to let mod authors add mechanics to the original Dungeons of Dredmor
 
 ## What works today
 
-0.39.1 adds on-demand GitHub tag checks for the launcher and mods. Private mods use local ZIP installation. Next update work includes compatibility checks, permission review, rollback and signed self-updates. The original Workshop milestones below remain open.
+0.39.1 adds on-demand GitHub release checks and installation for the launcher and mods. Private mods use local ZIP installation. Next update work includes compatibility checks, one-click rollback and signed self-updates. The original Workshop milestones below remain open.
 
 The [0.39 content preview](docs/PLAYTEST-039.md) combines multiple DSE packages in a prepared offline profile. Windows, Steam deployment, existing saves and unchanged classic imports remain open.
 

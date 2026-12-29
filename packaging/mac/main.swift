@@ -34,6 +34,16 @@ func prepare(_ root: URL) throws {
   func digest(_ data: Data) -> String {
     SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
+  // A newer core installed from GitHub belongs to this wrapper until
+  // the user installs a new app bundle. Never silently undo that update.
+  if let base = prior["base"], base == digest(try Data(contentsOf: core.appendingPathComponent("DSE.exe"))) {
+    for name in names {
+      guard digest(try Data(contentsOf: safe(name))) == prior[name] else {
+        throw SetupError("Updated file changed or missing: " + name + ". Check Update backups before reinstalling.")
+      }
+    }
+    return
+  }
   for name in names {
     let data = try Data(contentsOf: core.appendingPathComponent(name))
     let path = try safe(name)
@@ -60,6 +70,20 @@ do {
     let sentinel = tmp.appendingPathComponent("Mods/local.lua")
     try Data("keep".utf8).write(to: sentinel)
     try prepare(tmp)
+    // Simulate a newer core installed by DSE. Reopening this wrapper
+    // must preserve it and reject an unrecorded edit to the same file.
+    let record = tmp.appendingPathComponent(".bundled.json")
+    let exe = tmp.appendingPathComponent("DSE.exe")
+    var updated = try JSONDecoder().decode([String:String].self, from: Data(contentsOf: record))
+    updated["base"] = updated["DSE.exe"]
+    let replacement = Data("test update".utf8)
+    try replacement.write(to: exe, options: .atomic)
+    updated["DSE.exe"] = SHA256.hash(data: replacement).map { String(format: "%02x", $0) }.joined()
+    try JSONEncoder().encode(updated).write(to: record, options: .atomic)
+    try prepare(tmp)
+    guard try Data(contentsOf: exe) == replacement else { throw SetupError("Core reverted") }
+    try Data("changed".utf8).write(to: exe, options: .atomic)
+    guard (try? prepare(tmp)) == nil else { throw SetupError("Unrecorded edit accepted") }
     guard try Data(contentsOf: sentinel) == Data("keep".utf8) else { throw SetupError("Update failed") }
   } else {
     try prepare(install)

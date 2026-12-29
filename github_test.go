@@ -2,10 +2,8 @@ package main
 
 import (
 	"context"
-
 	"io"
 	"net/http"
-
 	"strings"
 	"testing"
 )
@@ -35,10 +33,10 @@ func TestGithubInputs(t *testing.T) {
 }
 func TestVersionCheck(t *testing.T) {
 	g := githubClient{transport: ghMock(func(r *http.Request) *http.Response {
-		if r.URL.String() != "https://api.github.com/repos/example/test/tags?per_page=100" || r.Method != "GET" || r.Header.Get("Authorization") != "" {
+		if r.URL.String() != "https://api.github.com/repos/example/test/releases?per_page=100" || r.Method != "GET" || r.Header.Get("Authorization") != "" {
 			t.Fatal("unexpected version request")
 		}
-		return ghReply(`[{"name":"v1.0.0-alpha.9"},{"name":"v1.0.0-alpha.10"},{"name":"bad"}]`)
+		return ghReply(`[{"tag_name":"v2.0.0","draft":true},{"tag_name":"v1.0.0-alpha.10","assets":[{"name":"test.zip","id":42,"size":4,"digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]},{"tag_name":"v3.0.0"}]`)
 	})}
 	got := g.check(context.Background(), ghCheck{"example", "Example", "https://github.com/example/test", "1.0.0-alpha.9"})
 	if got.summary != "Update available" || got.available != "1.0.0-alpha.10" {

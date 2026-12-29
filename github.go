@@ -2,14 +2,12 @@ package main
 
 import (
 	"context"
-
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-
 	"net/http"
-
 	"regexp"
 	"strings"
 	"time"
@@ -43,7 +41,16 @@ func (g githubClient) request(ctx context.Context, path string, limit int) ([]by
 	}
 	req.Header.Set("User-Agent", "DSE/"+alphaVersion)
 	req.Header.Set("Accept", "application/json")
-	client := http.Client{Timeout: 25 * time.Second, Transport: g.transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	asset := strings.Contains(path, "/releases/assets/")
+	if asset {
+		req.Header.Set("Accept", "application/octet-stream")
+	}
+	client := http.Client{Timeout: 75 * time.Second, Transport: g.transport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+		if asset && len(via) <= 3 && r.URL.Scheme == "https" && r.URL.User == nil && (r.URL.Host == "release-assets.githubusercontent.com" || r.URL.Host == "objects.githubusercontent.com") {
+			return nil
+		}
+		return http.ErrUseLastResponse
+	}}
 	resp, e := client.Do(req)
 	if e != nil {
 		return nil, errors.New("GitHub request failed. Check the connection and retry")
@@ -81,28 +88,94 @@ func (g githubClient) json(ctx context.Context, path string, v any) error {
 }
 
 func versionKey(s string) string { return "v" + strings.TrimPrefix(s, "v") }
-func (g githubClient) latest(ctx context.Context, raw string) (string, error) {
-	repo, err := githubRepo(raw)
-	if err != nil {
-		return "", err
-	}
-	var tags []struct{ Name string }
-	if err = g.json(ctx, "/repos/"+repo+"/tags?per_page=100", &tags); err != nil {
-		return "", err
-	}
-	best := ""
-	for _, tag := range tags {
-		v := versionKey(tag.Name)
-		if semver.IsValid(v) && semver.Compare(v, best) > 0 {
-			best = v
-		}
-	}
-	if best == "" {
-		return "", errors.New("no version tags found")
-	}
-	return strings.TrimPrefix(best, "v"), nil
+
+type releaseAsset struct {
+	ID           int64
+	Name, Digest string
+	Size         int
+}
+type publishedRelease struct {
+	Tag    string `json:"tag_name"`
+	Draft  bool
+	Assets []releaseAsset
 }
 
+func (r publishedRelease) packageFor(core bool) (releaseAsset, error) {
+	var match releaseAsset
+	for _, a := range r.Assets {
+		if !strings.HasSuffix(strings.ToLower(a.Name), ".zip") {
+			continue
+		}
+		if core && a.Name != "DSE-"+strings.TrimPrefix(r.Tag, "v")+"-win-x86.zip" {
+			continue
+		}
+		if match.Name != "" {
+			return releaseAsset{}, errors.New("multiple matching ZIPs in release")
+		}
+		match = a
+	}
+	if match.ID <= 0 || match.Size <= 0 || len(match.Digest) != 71 || !strings.HasPrefix(match.Digest, "sha256:") {
+		return releaseAsset{}, errors.New("missing package or GitHub digest")
+	}
+	return match, nil
+}
+func (g githubClient) latest(ctx context.Context, raw string) (publishedRelease, error) {
+	repo, err := githubRepo(raw)
+	var best publishedRelease
+	if err != nil {
+		return best, err
+	}
+	var releases []publishedRelease
+	if err = g.json(ctx, "/repos/"+repo+"/releases?per_page=100", &releases); err != nil {
+		return best, err
+	}
+	for _, r := range releases {
+		v := versionKey(r.Tag)
+		if r.Draft || !semver.IsValid(v) || semver.Compare(v, versionKey(best.Tag)) <= 0 {
+			continue
+		}
+		if _, e := r.packageFor(raw == officialRepo); e == nil {
+			best = r
+		}
+	}
+	if best.Tag == "" {
+		return best, errors.New("no packaged GitHub release found")
+	}
+	return best, nil
+}
+
+func (g githubClient) download(ctx context.Context, q ghCheck, version string) ([]byte, error) {
+	if q.id == "" && q.repo != officialRepo {
+		return nil, errors.New("invalid DSE source")
+	}
+	r, e := g.latest(ctx, q.repo)
+	if e != nil {
+		return nil, e
+	}
+	if strings.TrimPrefix(r.Tag, "v") != version || versionStatus(q.version, version) != "Update available" {
+		return nil, errors.New("release changed. Check again")
+	}
+	a, e := r.packageFor(q.id == "")
+	if e != nil {
+		return nil, e
+	}
+	limit := maxZip
+	if q.id == "" {
+		limit = 24 << 20
+	}
+	if a.Size > limit {
+		return nil, errors.New("release exceeds package size limit")
+	}
+	repo, _ := githubRepo(q.repo)
+	b, e := g.request(ctx, fmt.Sprintf("/repos/%s/releases/assets/%d", repo, a.ID), a.Size)
+	if e != nil {
+		return nil, e
+	}
+	if len(b) != a.Size || fmt.Sprintf("sha256:%x", sha256.Sum256(b)) != a.Digest {
+		return nil, errors.New("release size or SHA-256 mismatch")
+	}
+	return b, nil
+}
 func versionStatus(local, remote string) string {
 	a, b := versionKey(local), versionKey(remote)
 	if !semver.IsValid(a) || !semver.IsValid(b) {
@@ -130,8 +203,8 @@ func (g githubClient) check(ctx context.Context, q ghCheck) ghStatus {
 	if e != nil {
 		status.summary = e.Error()
 	} else {
-		status.available = v
-		status.summary = versionStatus(q.version, v)
+		status.available = strings.TrimPrefix(v.Tag, "v")
+		status.summary = versionStatus(q.version, status.available)
 	}
 	return status
 }

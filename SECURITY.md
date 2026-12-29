@@ -9,7 +9,7 @@ Normal play uses the installed game. The separate [Content test](docs/PLAYTEST-0
 ## Data and network access
 
 - Keep backups of the game save directory, DSE Data and matching mods together. Recovery archives and logs can identify characters, paths and installed content. Follow [recovery instructions](docs/PLAYERS.md#recover-a-save) before reloading after a crash or sync conflict.
-- Requested version checks send repository names and the DSE version to GitHub. The [launcher](github.go) makes anonymous requests.
+- Requested version checks and downloads send repository names and the DSE version to GitHub. The [launcher](github.go) makes anonymous requests. Downloads are checked against the SHA-256 digest returned by the GitHub release API. Anyone controlling the source repository can publish changed code and a matching digest. DSE core downloads are restricted to mat148/DSE. Mod downloads require matching repository, ID and version.
 - Obtain builds from a trusted source. Windows binaries are unsigned and Mac builds are ad hoc signed. Compare against a trusted checksum or [build locally](docs/BUILD.md). Stop if a check fails. Leave platform protections enabled.
 
 ## Reporting
