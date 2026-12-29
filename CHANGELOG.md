@@ -1,4 +1,8 @@
-# 0.39 release notes
+# DSE release notes
+
+## 0.40.0-alpha.1
+
+Launch the installed Steam game with XML and PNG content from multiple DSE packages. The launcher checks for content conflicts, verifies save backups and guards against changing native content after saving. Use copied saves with Steam Cloud paused. See [campaign testing and limitations](docs/CAMPAIGNS.md).
 
 ## 0.39.1-alpha.4
 

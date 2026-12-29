@@ -4,7 +4,7 @@
 
 Run DSE as a regular user. The Windows launcher checks the game build, attaches a debugger and reads and writes game memory. This includes temporary breakpoints, interface drawing and gameplay changes. Review [attachment](events_windows.go), [the Lua host](script_lua.go) and [the subsystem map](docs/ARCHITECTURE.md). Stop DSE normally and wait for disconnect. An interrupted session can end the game or leave persistent save changes.
 
-Normal play uses the installed game. The separate [Content test](docs/PLAYTEST-039.md) stages files in an offline copy. Keep it away from Steam campaigns. Use trusted Lua, XML, artwork and game files. Permission prompts and parser limits cannot guarantee safety. A mod can change inventory, health, world state and saves. Disabling it may leave those changes in place.
+The experimental [campaign launcher](docs/CAMPAIGNS.md) uses the installed executable with a temporary working directory and the regular Documents profile. The game can write to existing saves. Keep Cloud paused and test on copies. The separate [Content test](docs/PLAYTEST-039.md) stages files in an offline copy. Keep it away from Steam campaigns. Use trusted Lua, XML, artwork and game files. Permission prompts and parser limits cannot guarantee safety. A mod can change inventory, health, world state and saves. Disabling it may leave those changes in place.
 
 ## Data and network access
 

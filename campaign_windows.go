@@ -1,0 +1,167 @@
+//go:build events && alpha && 386
+
+package main
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+func steamGameDir() (string, error) {
+	var roots []string
+	var key syscall.Handle
+	if syscall.RegOpenKeyEx(syscall.HKEY_CURRENT_USER, wide(`Software\Valve\Steam`), 0, syscall.KEY_QUERY_VALUE, &key) == nil {
+		defer syscall.RegCloseKey(key)
+		var buf [1024]uint16
+		n := uint32(len(buf) * 2)
+		var kind uint32
+		if syscall.RegQueryValueEx(key, wide("SteamPath"), nil, &kind, (*byte)(unsafe.Pointer(&buf[0])), &n) == nil && kind == syscall.REG_SZ {
+			roots = append(roots, syscall.UTF16ToString(buf[:]))
+		}
+	}
+	for _, name := range []string{"ProgramFiles(x86)", "ProgramFiles"} {
+		if dir := os.Getenv(name); dir != "" {
+			roots = append(roots, filepath.Join(dir, "Steam"))
+		}
+	}
+	return findSteamLibrary(roots)
+}
+
+func findSteamLibrary(roots []string) (string, error) {
+	paths := regexp.MustCompile(`(?im)^\s*"path"\s+"([^"]+)"`)
+	for _, root := range roots {
+		if !filepath.IsAbs(root) {
+			continue
+		}
+		b, e := os.ReadFile(filepath.Join(root, "steamapps", "libraryfolders.vdf"))
+		if e != nil {
+			continue
+		}
+		for _, pair := range paths.FindAllSubmatch(b, -1) {
+			roots = append(roots, strings.ReplaceAll(string(pair[1]), `\\`, `\`))
+		}
+	}
+	for _, root := range roots {
+		if !filepath.IsAbs(root) {
+			continue
+		}
+		game := filepath.Join(root, "steamapps", "common", "Dungeons of Dredmor")
+		if _, e := os.Stat(filepath.Join(game, gameName)); e == nil {
+			return game, nil
+		}
+	}
+	return "", errors.New("Dredmor was not found in the Windows Steam libraries. Run DSE in the same Steam installation or bottle")
+}
+
+type campaignResult struct {
+	pid uint32
+	id  string
+	err error
+}
+
+func runCampaign(game, data string, s saveStore, pkgs []modPackage) (uint32, string, error) {
+	if _, err := findGame(); err != errNoGame {
+		return 0, "", errors.New("close Dredmor before staging native content")
+	}
+	if err := verifyContentSource(game, filepath.Join(game, "expansion3")); err != nil {
+		return 0, "", err
+	}
+	dir, id, err := stageCampaign(game, data, pkgs)
+	if err != nil {
+		return 0, "", err
+	}
+	started := false
+	defer func() {
+		if !started {
+			os.RemoveAll(dir)
+		}
+	}()
+	if err = s.bindCampaign(id); err != nil {
+		return 0, "", err
+	}
+	if _, err = findGame(); err != errNoGame {
+		return 0, "", errors.New("another Dredmor process started during preparation")
+	}
+	cmd := exec.Command(filepath.Join(game, gameName), "-no-initial-config")
+	cmd.Dir = dir
+	if err = cmd.Start(); err != nil {
+		return 0, "", err
+	}
+	started = true
+	go func() { cmd.Wait(); os.RemoveAll(dir) }()
+	return uint32(cmd.Process.Pid), id, nil
+}
+
+func (a *manager) campaignLaunch() bool {
+	var pkgs []modPackage
+	if n, _ := a.lib.active(); n > 0 {
+		var err error
+		pkgs, err = a.lib.pick()
+		if err != nil {
+			a.error(err)
+			return true
+		}
+	}
+	files, _, err := mergeContent(pkgs)
+	if err != nil {
+		a.error(err)
+		return true
+	}
+	root, err := documentsDir()
+	if err != nil {
+		a.error(err)
+		return true
+	}
+	store := saveStore{root, filepath.Join(a.lib.data(), "Saves")}
+	if len(files) == 0 {
+		if err = store.releaseCampaign(); err != nil {
+			a.error(err)
+			return true
+		}
+		a.lib.gamePID = 0
+		a.lib.launched = ""
+		return false
+	}
+	if a.active {
+		a.notify("Stop DSE before staging native content.")
+		return true
+	}
+	game, err := steamGameDir()
+	if err != nil {
+		a.error(err)
+		return true
+	}
+	if msgBox(a.win, "Launch experimental native content?", "This uses your regular Dredmor saves. Pause Steam Cloud and keep a separate backup first. Native content can change item IDs. Always launch these saves through DSE with the same content, including on other computers. Direct Steam launches bypass this check. Continue?", 0x134) != 6 {
+		return true
+	}
+	ch := make(chan campaignResult, 1)
+	a.campaign = ch
+	data := a.lib.data()
+	a.notify("Preparing native content and verifying save backups…")
+	a.update()
+	go func() { pid, id, e := runCampaign(game, data, store, pkgs); ch <- campaignResult{pid, id, e} }()
+	return true
+}
+
+func (a *manager) checkNativeUpdate(old, next modPackage) error {
+	_, before, e := mergeContent([]modPackage{old})
+	if e != nil {
+		return e
+	}
+	_, after, e := mergeContent([]modPackage{next})
+	if e != nil || before == after {
+		return e
+	}
+	root, e := documentsDir()
+	if e != nil {
+		return e
+	}
+	store := saveStore{root, filepath.Join(a.lib.data(), "Saves")}
+	return store.checkCampaign("")
+}

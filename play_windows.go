@@ -46,7 +46,7 @@ func (o playOptions) start() error {
 	for !stoppingNow(o.stop) {
 		pid, e := findGame()
 		if o.previewPID != 0 && (e != nil || pid != o.previewPID) {
-			return errors.New("offline game closed. Use Launch game to restart the profile")
+			return errors.New("DSE-launched game closed. Use Launch game to restart")
 		}
 		if errors.Is(e, errNoGame) {
 			if waitStopped(o.stop, 500) {

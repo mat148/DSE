@@ -56,42 +56,8 @@ func stageContent(game, base, profile string, pkgs []modPackage) (string, error)
 			}
 		}
 	}
-	keys := map[string]bool{}
-	for _, p := range pkgs {
-		for _, f := range p.content {
-			for _, k := range f.keys {
-				keys[k] = true
-			}
-		}
-	}
-	for name, body := range files {
-		table := strings.TrimSuffix(filepath.Base(name), ".xml")
-		for _, root := range []string{game, filepath.Join(game, "expansion"), filepath.Join(game, "expansion2"), base} {
-			path := filepath.Join(root, filepath.FromSlash(name))
-			if !strings.HasPrefix(name, "game/") {
-				if _, err := os.Lstat(path); !os.IsNotExist(err) {
-					return "", fmt.Errorf("asset collides with game: %s", name)
-				}
-				continue
-			}
-			data, err := os.ReadFile(path)
-			if os.IsNotExist(err) && root != base {
-				continue
-			}
-			if err != nil {
-				return "", err
-			}
-			if err = stockConflict(table, data, keys); err != nil {
-				return "", err
-			}
-			if root == base {
-				end := []byte("</" + table + ">")
-				if bytes.Count(data, end) != 1 {
-					return "", fmt.Errorf("unexpected base %s", name)
-				}
-				files[name] = bytes.Replace(data, end, append(bytes.Clone(body), end...), 1)
-			}
-		}
+	if e = assembleContent(game, base, pkgs, files); e != nil {
+		return "", e
 	}
 	dest := filepath.Join(game, "expansion3")
 	backup := filepath.Join(game, ".dse-previous")
@@ -140,4 +106,45 @@ func stageContent(game, base, profile string, pkgs []modPackage) (string, error)
 		return "", e
 	}
 	return id, os.Rename(m.Name(), marker)
+}
+
+func assembleContent(game, base string, pkgs []modPackage, files map[string][]byte) error {
+	keys := map[string]bool{}
+	for _, p := range pkgs {
+		for _, f := range p.content {
+			for _, k := range f.keys {
+				keys[k] = true
+			}
+		}
+	}
+	for name, body := range files {
+		table := strings.TrimSuffix(filepath.Base(name), ".xml")
+		for _, root := range []string{game, filepath.Join(game, "expansion"), filepath.Join(game, "expansion2"), base} {
+			path := filepath.Join(root, filepath.FromSlash(name))
+			if !strings.HasPrefix(name, "game/") {
+				if _, err := os.Lstat(path); !os.IsNotExist(err) {
+					return fmt.Errorf("asset collides with game: %s", name)
+				}
+				continue
+			}
+			data, err := os.ReadFile(path)
+			if os.IsNotExist(err) && root != base {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if err = stockConflict(table, data, keys); err != nil {
+				return err
+			}
+			if root == base {
+				end := []byte("</" + table + ">")
+				if bytes.Count(data, end) != 1 {
+					return fmt.Errorf("unexpected base %s", name)
+				}
+				files[name] = bytes.Replace(data, end, append(bytes.Clone(body), end...), 1)
+			}
+		}
+	}
+	return nil
 }

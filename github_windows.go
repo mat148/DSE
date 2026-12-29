@@ -224,7 +224,13 @@ func (a *manager) offerUpdate(q ghCheck, old modEntry, v string) {
 			if !core {
 				review := fmt.Sprintf("%s %s by %s\n%s\n\n%s\n\nReplace %s? The previous ZIP will be saved in Update backups. Review and re-enable the new version before playing.", next.Name, next.Version, next.Author, next.URL, grantsText(next), old.file)
 				if len(next.content) > 0 || len(old.pkg.content) > 0 {
-					review += "\n\nNative content changed. Keep the original package with its saves. Use a fresh test profile."
+					if !a.lib.preview {
+						if err := a.checkNativeUpdate(old.pkg, next); err != nil {
+							a.error(err)
+							return
+						}
+					}
+					review += "\n\nKeep the original native package with its saves. A different content set can change item IDs."
 				}
 				if msgBox(a.win, "Install mod update?", review, 0x134) != 6 {
 					a.notify("Update cancelled.")

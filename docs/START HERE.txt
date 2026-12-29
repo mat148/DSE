@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.39.1-alpha.4
+DREDMOR SCRIPT EXTENDER    0.40.0-alpha.1
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -44,13 +44,12 @@ DSE starts with an empty Mods folder. All examples are optional downloads.
 1. Use Add ZIP. Check Details and click Enable.
    For manual updates, move the previous copy out of Mods and Refresh before
    adding the new ZIP. Review changed packages and enable them again.
-2. DSE.app opens the Steam manager directly. For a prepared offline
-   content test only, run this command in Terminal on Mac.
-   open ~/Applications/DSE.app --args --content-preview
-   Enable trusted packages and click Launch game before Start DSE.
-   Use disposable saves only. Keep the same content for existing saves.
-3. Start Dredmor in windowed mode at 1x. Choose Start DSE at the main
-   menu. Wait for backup checks and any monster rules before playing.
+2. For native content, pause Steam Cloud and use copies of saves only.
+   Close Dredmor. Use Launch game in DSE every time with the same native
+   mods. Launching directly from Steam bypasses content and save checks.
+   Keep DSE open until Dredmor exits. Allow 300 MB for temporary data.
+3. Use windowed mode at 1x. Choose Start DSE at the main menu before
+   loading any character. Wait for backup checks and any monster rules.
 4. Save while connected. Wait for Mod data saved. Choose Stop DSE and
    wait for the disconnect confirmation before closing the manager.
    If DSE reports a problem, keep your backup and read the status message.

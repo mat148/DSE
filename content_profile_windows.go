@@ -35,21 +35,8 @@ func launchContent(l *library) error {
 		return e
 	}
 	exe := filepath.Join(dir, gameName)
-	data, e := os.ReadFile(exe)
-	if e != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != buildHash {
-		return errors.New("unsupported offline game")
-	}
-	for table, want := range map[string]string{
-		"itemDB.xml":  "ac2cf6d8d3246f8753f7d9d84785ae2ca7d873f09c226ffb8a08a81d79ed1d43",
-		"craftDB.xml": "71a3ff5e14619895a0988f8f52ae2c60c5c8e1585075acc30b235f07222c703d",
-		"monDB.xml":   "14c823b0e36c60ab5d217944e3c410d061cefe53a1913cd62a54a8a135fe0124",
-		"spellDB.xml": "4d902b800e31133c4cf84ffff41b5beb0fae0b9e9b535d492e789a8e6f9ee7e4",
-		"skillDB.xml": "e216fde0d170ab5531e728aa6d5e5493ae661b4057b7726ba1277762ea42e0c3",
-	} {
-		data, e := os.ReadFile(filepath.Join(`C:\ContentBase\game`, table))
-		if e != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != want {
-			return fmt.Errorf("unexpected original %s", table)
-		}
+	if e = verifyContentSource(dir, `C:\ContentBase`); e != nil {
+		return e
 	}
 	id, e := stageContent(dir, `C:\ContentBase`, root, pkgs)
 	if e != nil {
@@ -63,4 +50,25 @@ func launchContent(l *library) error {
 	l.launched = id
 	l.gamePID = uint32(cmd.Process.Pid)
 	return cmd.Process.Release()
+}
+
+func verifyContentSource(dir, base string) error {
+	exe := filepath.Join(dir, gameName)
+	data, e := os.ReadFile(exe)
+	if e != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != buildHash {
+		return errors.New("unsupported Dredmor executable")
+	}
+	for table, want := range map[string]string{
+		"itemDB.xml":  "ac2cf6d8d3246f8753f7d9d84785ae2ca7d873f09c226ffb8a08a81d79ed1d43",
+		"craftDB.xml": "71a3ff5e14619895a0988f8f52ae2c60c5c8e1585075acc30b235f07222c703d",
+		"monDB.xml":   "14c823b0e36c60ab5d217944e3c410d061cefe53a1913cd62a54a8a135fe0124",
+		"spellDB.xml": "4d902b800e31133c4cf84ffff41b5beb0fae0b9e9b535d492e789a8e6f9ee7e4",
+		"skillDB.xml": "e216fde0d170ab5531e728aa6d5e5493ae661b4057b7726ba1277762ea42e0c3",
+	} {
+		data, e := os.ReadFile(filepath.Join(base, "game", table))
+		if e != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != want {
+			return fmt.Errorf("unexpected original %s", table)
+		}
+	}
+	return nil
 }

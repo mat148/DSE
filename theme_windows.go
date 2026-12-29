@@ -156,7 +156,7 @@ func (a *manager) paint(dc uintptr) {
 			perms = "Check the mod files and refresh."
 		}
 		if !a.lib.preview && len(p.content) > 0 && entry.valid() {
-			perms = "Requires the Content test profile."
+			perms = "Native content • Start with Launch game."
 		} else if a.lib.review(a.index) {
 			perms = "Changed since approval. Review before enabling."
 		}
@@ -195,7 +195,7 @@ func (a *manager) paint(dc uintptr) {
 		info = "DSE " + s.available + " available on GitHub. Installed " + alphaVersion + "."
 	}
 	if e, ok := a.selected(); ok && !a.lib.preview && len(e.pkg.content) > 0 && !a.active {
-		info = "This mod requires the isolated content test profile. It cannot run in a Steam campaign."
+		info = "Experimental native content. Close Dredmor, then use Launch game with the same mods each time."
 	}
 	tone := slate
 	if a.notice != "" {
@@ -237,7 +237,7 @@ func (a *manager) draw(item drawItem) {
 			badge, bc, tc, label = "Error", lightRuby, ruby, entry.file
 			fg = ruby
 		} else if !a.lib.preview && len(entry.pkg.content) > 0 && !a.lib.choices.selected(entry) {
-			badge, bc, tc = "Test", 0xffefcc, 0x795322
+			badge, bc, tc = "Native", 0xffefcc, 0x795322
 		} else if a.lib.review(int(item.Index)) {
 			badge, bc, tc = "Review", 0xffefcc, 0x795322
 		}

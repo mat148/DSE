@@ -57,10 +57,11 @@ func (m *latestState) take() (displayState, []string) {
 }
 
 type manager struct {
-	git     gitPanel
-	preview chan previewResult
-	sample  previewResult
-	hud     panelWindow
+	campaign chan campaignResult
+	git      gitPanel
+	preview  chan previewResult
+	sample   previewResult
+	hud      panelWindow
 
 	win, module                                 uintptr
 	scale                                       float64
@@ -186,11 +187,7 @@ func (a *manager) update() {
 		label = "Disable"
 	}
 	a.title(uiToggle, label)
-	canEnable := a.lib.preview || len(e.pkg.content) == 0 || a.lib.choices.selected(e)
-	if !canEnable {
-		a.title(uiToggle, "Test profile only")
-	}
-	enable(a.controls[uiToggle], canEnable && selected && e.valid() && !a.active && a.preview == nil)
+	enable(a.controls[uiToggle], selected && e.valid() && !a.active && a.preview == nil)
 	enable(a.controls[uiAbout], selected)
 	enable(a.controls[uiRestore], !a.active && a.preview == nil)
 	peace := a.controls[uiRandomPeace]
@@ -236,11 +233,16 @@ func (a *manager) update() {
 	}
 	enable(a.controls[uiSteam], !a.stopping && !a.status.monsterReady && (a.status.character == "" || a.status.panels != nil))
 	a.gitButtons()
+	if a.campaign != nil {
+		for _, id := range []uintptr{uiStart, uiSteam, uiToggle, uiRestore, uiImport, uiRefresh, uiRandomPeace, uiList, uiCheck, uiModCheck, uiPreview} {
+			enable(a.controls[id], false)
+		}
+	}
 	refresh(a.win)
 }
 func (a *manager) importFile(name string) {
 	a.dismissPreview()
-	if a.git.result != nil || a.active || a.preview != nil || name == "" {
+	if a.campaign != nil || a.git.result != nil || a.active || a.preview != nil || name == "" {
 		return
 	}
 	id, e := a.lib.importZip(name)
@@ -290,7 +292,7 @@ func (a *manager) details() {
 }
 
 func (a *manager) click(id uintptr) {
-	if a.stopping || a.closing || !enabled(a.controls[id]) {
+	if a.campaign != nil || a.stopping || a.closing || !enabled(a.controls[id]) {
 		return
 	}
 	current, _ := a.selected()
@@ -407,6 +409,9 @@ func (a *manager) click(id uintptr) {
 			}
 			return
 		}
+		if a.campaignLaunch() {
+			return
+		}
 		if e := openTarget(a.win, "steam://rungameid/98800"); e != nil {
 			a.notify("Start Dredmor from your usual shortcut. DSE will find it once connected.")
 		} else {
@@ -443,15 +448,18 @@ func (a *manager) startPlay() {
 		a.error(err)
 		return
 	}
-	if a.lib.preview {
+	if a.lib.preview || len(files) > 0 {
 		pid, err := findGame()
 		if err != nil || pid != a.lib.gamePID || id != a.lib.launched {
 			a.notify("Use Launch game with the current content selection before Start DSE.")
 			return
 		}
-	} else if len(files) > 0 {
-		a.notify("Native content requires the isolated Content test profile. Disable content mods for Steam.")
-		return
+	} else if a.lib.gamePID != 0 {
+		if pid, err := findGame(); err == nil && pid == a.lib.gamePID {
+			a.notify("Restart Dredmor after changing native content.")
+			return
+		}
+		a.lib.gamePID = 0
 	}
 	root, e := documentsDir()
 	if e != nil {
@@ -459,6 +467,14 @@ func (a *manager) startPlay() {
 		return
 	}
 	store := saveStore{root, filepath.Join(a.lib.data(), "Saves")}
+	if !a.lib.preview && len(files) == 0 {
+		// A restarted manager cannot identify an already running native game.
+		// Only an explicit closed-game launch may release the binding.
+		if _, err := os.Lstat(store.campaignPath()); !os.IsNotExist(err) {
+			a.notify("Close Dredmor and use Launch game to verify the previous native content selection.")
+			return
+		}
+	}
 	if _, err := os.Lstat(store.journal()); !os.IsNotExist(err) {
 		warning := store.recoveryHint() + "The previous session did not finish cleanly. If saving was interrupted, close Dredmor and check Backups before loading. Recovery contains copies by save slot. Choose No to open Backups, then use Restore with Dredmor closed. Choose Yes only after checking your saves. Continue?"
 		if msgBox(a.win, "Check your Dredmor saves", warning, 0x134) != 6 {
@@ -498,6 +514,19 @@ func (a *manager) stopPlay() {
 func (a *manager) poll() {
 	defer a.syncPanel()
 	a.pollGit()
+	select {
+	case result := <-a.campaign:
+		a.campaign = nil
+		if result.err != nil {
+			a.error(result.err)
+		} else {
+			a.lib.gamePID = result.pid
+			a.lib.launched = result.id
+			a.notify("Native content staged. Choose Start DSE at the main menu before loading a save.")
+		}
+		a.update()
+	default:
+	}
 	if a.preview != nil {
 		select {
 		case sample := <-a.preview:
@@ -611,6 +640,9 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 		a.poll()
 		return 0
 	case 0x10:
+		if a.campaign != nil {
+			return 0
+		}
 		if a.active {
 			a.closing = true
 			a.stopPlay()

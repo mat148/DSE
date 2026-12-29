@@ -1,6 +1,6 @@
 # Dredmor Script Extender
 
-**0.39.1-alpha.4 · Developer preview**
+**0.40.0-alpha.1 · Experimental prerelease**
 DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor. Mods can respond to combat, add spell-bar abilities and interactive objects, and keep state across saves. You supply the game. A fresh install contains **no mods**.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
@@ -13,7 +13,7 @@ Review [what DSE changes and sends](SECURITY.md), [build and verify the package]
 
 ## Start here
 
-1. [Download the player ZIP for Windows or Apple silicon with CrossOver](https://github.com/mat148/DSE/releases/tag/v0.39.1-alpha.4) or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
+1. [Download the Windows or Mac CrossOver player ZIP](https://github.com/mat148/DSE/releases/tag/v0.40.0-alpha.1) or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
 2. [Check compatibility and back up your saves](docs/PLAYERS.md). The tested game is the 32-bit Windows build of Dredmor 1.1.4. Use windowed mode at 1×.
 3. Pick a mod below, choose **Add ZIP**, review **Details** and enable it.
 4. Save while connected. Wait for **Mod data saved**, then use **Stop DSE** and wait for disconnect before exiting.
@@ -30,7 +30,7 @@ Native Windows validation is still pending.
 
 **Keep using Dredmor’s launcher for classic XML mods**, including those installed through Steam Workshop. Enable them before starting the game. You can leave their files unchanged. DSE’s **Add ZIP** currently requires a DSE package containing `dse.json` and `main.lua`.
 
-The [Content test profile](docs/PLAYTEST-039.md) loads XML tables and PNG artwork from enabled DSE folders and ZIPs before starting a separate offline copy of Dredmor. Authors can add items, recipes, spells, skills and monsters using the [content format](docs/MODDING.md#native-content-in-a-dse-package). Items, recipes and spells have been exercised in CrossOver. Skills and monsters still need live tests. Keep these packages out of normal Steam campaigns.
+**Experimental in this checkout** — DSE can start the installed Windows Steam executable with [native XML and artwork](docs/MODDING.md#native-content-in-a-dse-package) from multiple DSE packages. Close Dredmor, enable the packages and choose **Launch game**. Select **Start DSE** at the main menu. Use copies of saves with Cloud paused. Direct Steam launches skip the staged files and all content checks. See [campaign testing and limitations](docs/CAMPAIGNS.md). The earlier 0.39.1 release still requires the [offline test profile](docs/PLAYTEST-039.md).
 
 **Steam Workshop integration is experimental. End-to-end gameplay support remains untested.**
 
@@ -59,7 +59,7 @@ Play a short quest that teaches you how to build a more complex DSE mod. Charge 
 These are independent gameplay mods I created with DSE. Both are optional and have their own installation instructions.
 
 - **[Smarter Monsters](https://github.com/mat148/DSE-Smarter-Monsters) · 1.2.1** helps pursuing monsters adjust their routes as you move, corrects directional vision and lets you choose whether monsters can randomly start peaceful.
-- **[Pocket Bookcases](https://github.com/mat148/DSE-Pocket-Bookcases) · 4.0.0-alpha.3** lets you craft, name and move 48-slot bookcases in the Pocket Dimension. This single-ZIP preview requires Conquest of the Wizardlands and the private CrossOver test setup. Keep it away from Steam campaigns.
+- **[Pocket Bookcases](https://github.com/mat148/DSE-Pocket-Bookcases) · 4.0.0-alpha.3** lets you craft, name and move 48-slot bookcases in the Pocket Dimension. Requires Conquest of the Wizardlands. Test only on copied saves with the experimental launcher.
 
 ## Documentation
 
