@@ -236,8 +236,6 @@ func (a *manager) draw(item drawItem) {
 		if !entry.valid() {
 			badge, bc, tc, label = "Error", lightRuby, ruby, entry.file
 			fg = ruby
-		} else if !a.lib.preview && len(entry.pkg.content) > 0 && !a.lib.choices.selected(entry) {
-			badge, bc, tc = "Native", 0xffefcc, 0x795322
 		} else if a.lib.review(int(item.Index)) {
 			badge, bc, tc = "Review", 0xffefcc, 0x795322
 		}

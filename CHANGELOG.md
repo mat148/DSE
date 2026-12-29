@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.2
+
+Native content mods now show On or Off in the mod list. Launch instructions remain in the details panel. Error and Review labels still take priority. Campaign loading and save handling are unchanged.
+
 ## 0.40.0-alpha.1
 
 Launch the installed Steam game with XML and PNG content from multiple DSE packages. The launcher checks for content conflicts, verifies save backups and guards against changing native content after saving. Use copied saves with Steam Cloud paused. See [campaign testing and limitations](docs/CAMPAIGNS.md).

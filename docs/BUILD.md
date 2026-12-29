@@ -18,7 +18,7 @@ Check the output in PowerShell using the following commands.
 
 ```powershell
 Set-Location dist
-$file = "DSE-0.40.0-alpha.1-win-x86.zip"
+$file = "DSE-0.40.0-alpha.2-win-x86.zip"
 $expected = (Get-Content "$file.sha256" -Raw).Split(" ")[0]
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
 ```
@@ -35,7 +35,7 @@ stage=$(mktemp -d)
 sh packaging/build-mac.sh "$stage"
 "$stage/DSE.app/Contents/MacOS/DSE" --check-install
 codesign --verify --deep --strict "$stage/DSE.app"
-(cd dist && shasum -a 256 -c DSE-0.40.0-alpha.1-Mac-CrossOver.zip.sha256)
+(cd dist && shasum -a 256 -c DSE-0.40.0-alpha.2-Mac-CrossOver.zip.sha256)
 ```
 
 The wrapper embeds the verified Windows package. The isolated install check exercises a temporary directory. Normal launch manages the core under Application Support and leaves user mods and data alone. The Mac ZIP is architecture-specific. Record the build architecture when sharing with testers.
