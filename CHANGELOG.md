@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.4
+
+Disabled native packages can be checked at launch. DSE checks saved item references across all characters and floors, reverses compatible recipe additions and blocks removal when native content may still be needed. Stop DSE and launcher close are guarded while the native game runs. [Removal and recovery instructions](docs/CAMPAIGNS.md#removing-native-mods).
+
 ## 0.40.0-alpha.3
 
 Launch game automatically migrates supported existing crafting lists when DSE packages add recipes. DSE preserves learned recipes, remaps embedded mod entries, verifies backups and stops on ambiguous layouts. See [upgrade instructions](docs/CAMPAIGNS.md#existing-characters).

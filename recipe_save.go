@@ -21,8 +21,7 @@ type recipePlan struct {
 	staged string
 }
 
-// All checks run against the active floor. Other floors may hold stale player
-// data and must never be searched for a second player or rewritten.
+// Only the active floor supplies the recipe lists. Item removal checks every floor.
 func (s saveStore) planRecipes(slot, tmp string, r recipeLayout, prior []int) (*recipePlan, error) {
 	before, e := s.slotSnapshot(slot)
 	if e != nil {
@@ -55,12 +54,62 @@ func (s saveStore) planRecipes(slot, tmp string, r recipeLayout, prior []int) (*
 		return nil, errors.New("unsupported save format")
 	}
 	mods := uintAt(game, 20+int(uintAt(game, 16)))
+	if d := r.items; d != nil {
+		if e = d.references(game, "savegame.dat"); e != nil {
+			return nil, e
+		}
+		for i := range count {
+			name := fmt.Sprintf("level%d.dat", i)
+			b, e := readLimited(dir, name, 32<<20)
+			if e != nil {
+				return nil, e
+			}
+			if sha256.Sum256(b) != before[prefix+name] || !completeItemFloor(b, i) {
+				return nil, fmt.Errorf("cannot verify item records in %s", name)
+			}
+			if e = checkItemRecords(b); e != nil {
+				return nil, fmt.Errorf("%s: %w", name, e)
+			}
+			if e = d.references(b, name); e != nil {
+				return nil, e
+			}
+		}
+		for k := range before {
+			if strings.HasSuffix(strings.ToLower(k), ".dat") {
+				leaf := strings.TrimPrefix(k, prefix)
+				if leaf == "metadata.dat" || leaf == "savegame.dat" {
+					continue
+				}
+				var idx uint32
+				if _, err := fmt.Sscanf(leaf, "level%d.dat", &idx); err == nil && idx < count && leaf == fmt.Sprintf("level%d.dat", idx) {
+					continue
+				}
+				if _, err := fmt.Sscanf(leaf, "mod%d.dat", &idx); err == nil && idx < mods && leaf == fmt.Sprintf("mod%d.dat", idx) {
+					continue
+				}
+				return nil, fmt.Errorf("unexpected save data %s", leaf)
+			}
+		}
+		data, e := s.load(ch)
+		if e != nil {
+			return nil, e
+		}
+		if e = d.checkpoint(data); e != nil {
+			return nil, e
+		}
+
+	}
 	var embedded []recipeDef
 	for i := uint32(0); i < mods; i++ {
 		name := fmt.Sprintf("mod%d.dat", i)
 		b, e := readLimited(dir, name, 64<<20)
 		if e != nil {
 			return nil, e
+		}
+		if r.items != nil {
+			if e = r.items.embedded(b, name); e != nil {
+				return nil, e
+			}
 		}
 		rows, e := embeddedRecipes(b)
 		if e != nil {
@@ -70,6 +119,9 @@ func (s saveStore) planRecipes(slot, tmp string, r recipeLayout, prior []int) (*
 		if len(embedded) > 32768 {
 			return nil, errors.New("too many embedded recipes")
 		}
+	}
+	if r.items != nil && len(r.extra) == len(r.previous) {
+		return nil, nil
 	}
 	var active []byte
 	key, e := s.saveKey(ch, false, &active)
@@ -147,8 +199,8 @@ func (s saveStore) installRecipes(p *recipePlan, closed func() error) error {
 	return os.Rename(f.Name(), filepath.Join(s.gameDir, p.ch.Slot, p.floor))
 }
 
-func (s saveStore) migrateRecipes(r recipeLayout, prior []int, closed func() error, bind func() error) error {
-	if len(r.extra) == 0 {
+func (s saveStore) migrateRecipes(r recipeLayout, prior []int, closed func() error, preflight func([]*recipePlan) error, bind func() error) error {
+	if len(r.extra) == 0 && len(r.previous) == 0 && r.items == nil {
 		return bind()
 	}
 	if e := closed(); e != nil {
@@ -178,6 +230,11 @@ func (s saveStore) migrateRecipes(r recipeLayout, prior []int, closed func() err
 		}
 		if p != nil {
 			plans = append(plans, p)
+		}
+	}
+	if preflight != nil {
+		if e = preflight(plans); e != nil {
+			return e
 		}
 	}
 	staged := saveStore{tmp, s.dataDir}

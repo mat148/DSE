@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.40.0-alpha.3
+DREDMOR SCRIPT EXTENDER    0.40.0-alpha.4
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -12,6 +12,17 @@ Pause Steam Cloud and back up the entire profile and DSE Data first.
 On upgrade, keep the original packages enabled for the first launch.
 Launch game in DSE checks all supported saves before the main menu
 and adds new public recipes. A direct Steam launch skips this step.
+
+REMOVING NATIVE MODS
+
+Back up saves, Mods and Data. Exit Dredmor and pause Steam Cloud.
+Disable the mod but keep its original ZIP installed. Choose Launch game.
+DSE checks the whole profile. Removed recipes include learned secrets.
+DSE checks for remaining items on all floors and in storage. A dropped
+item still counts. DSE will not delete it for you. Unsupported content
+can still prevent removal. Keep a copy of the ZIP for older saves.
+If blocked, re-enable the original packages. If interrupted, retry with
+the same selection. Never delete the campaign marker to force removal.
 
 INSTALL AND UPDATE
 
@@ -57,8 +68,8 @@ DSE starts with an empty Mods folder. All examples are optional downloads.
    Keep DSE open until Dredmor exits. Allow 300 MB for temporary data.
 3. Use windowed mode at 1x. Choose Start DSE at the main menu before
    loading any character. Wait for backup checks and any monster rules.
-4. Save while connected. Wait for Mod data saved. Choose Stop DSE and
-   wait for the disconnect confirmation before closing the manager.
+4. Save while connected. Wait for Mod data saved. With native mods,
+   quit Dredmor first. With scripts alone, choose Stop DSE and wait.
    If DSE reports a problem, keep your backup and read the status message.
 
 CLOUD CONFLICTS AND OLDER SAVES
@@ -171,8 +182,8 @@ level files. If the ZIP has Data/Saves, copy its checkpoint files into
 DSE's Data/Saves after preserving any conflicting versions. Keep the game's
 required mods installed. Verify the character before resuming cloud sync.
 
-To disconnect, save while connected, wait for Mod data saved, then choose
-Stop DSE. Wait for verification or game exit. If verification fails, keep
+Save while connected and wait for Mod data saved. Quit Dredmor before
+closing DSE with native mods. With scripts alone choose Stop DSE. Wait for verification or game exit. If verification fails, keep
 the log and backups. Do not force quit DSE or continue saving after an error.
 
 SAVES AND REPORTS

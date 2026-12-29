@@ -320,6 +320,10 @@ func (a *manager) click(id uintptr) {
 		a.update()
 	case uiToggle:
 		if !a.active && current.valid() {
+			if len(current.pkg.content) > 0 && requireClosedGame() != nil {
+				a.notify("Exit Dredmor before changing native mods.")
+				return
+			}
 			if e := a.lib.change(a.index); e != nil {
 				a.error(e)
 				return
@@ -328,7 +332,11 @@ func (a *manager) click(id uintptr) {
 			if a.lib.choices.selected(current) {
 				a.notify(current.pkg.Name + " enabled. " + grantsText(current.pkg) + ".")
 			} else {
-				a.notify(current.pkg.Name + " disabled.")
+				if len(current.pkg.content) > 0 {
+					a.notify("Disabled for next launch. Keep the mod installed. Use Launch game to check saves before playing.")
+				} else {
+					a.notify(current.pkg.Name + " disabled.")
+				}
 			}
 		}
 	case uiImport:
@@ -483,7 +491,7 @@ func (a *manager) startPlay() {
 		}
 	}
 	if !a.consent {
-		warning := "Use a disposable character and trusted mods. DSE copies local saves and checkpoints to Data/Backups before attaching. Keep your own backups too.\n\nDSE temporarily attaches a debugger to the supported single-player game. A crash or forced close can end the game and lose unsaved progress. Mod changes can persist in saves.\n\nDSE reconnects when you switch characters or reopen the game. Stop DSE ends monitoring. Continue?"
+		warning := "Use a disposable character and trusted mods. DSE copies local saves and checkpoints to Data/Backups before attaching. Keep your own backups too.\n\nDSE temporarily attaches a debugger to the supported single-player game. A crash or forced close can end the game and lose unsaved progress. Mod changes can persist in saves.\n\nDSE reconnects when you switch characters. With native mods, save and exit Dredmor before stopping DSE. Continue?"
 		if msgBox(a.win, "Start the DSE alpha?", warning, 0x134) != 6 {
 			return
 		}
@@ -501,8 +509,23 @@ func (a *manager) startPlay() {
 	done := a.done
 	go func() { done <- opt.start() }()
 }
+func (a *manager) protectNative() bool {
+	if a.lib.gamePID == 0 || a.lib.launched == "" {
+		return false
+	}
+	pid, e := findGame()
+	if errors.Is(e, errNoGame) || e == nil && pid != a.lib.gamePID {
+		return false
+	}
+	msgBox(a.win, "Native mods are still loaded", "Dredmor keeps native items and recipes until it exits. Save while connected, wait for Mod data saved, then quit Dredmor before closing or stopping DSE.", 0x30)
+	return true
+}
 func (a *manager) stopPlay() {
 	if !a.active || a.stopping {
+		return
+	}
+	if a.protectNative() {
+		a.closing = false
 		return
 	}
 	a.stopping = true
@@ -519,6 +542,16 @@ func (a *manager) poll() {
 		a.campaign = nil
 		if result.err != nil {
 			a.error(result.err)
+		} else if result.pid == 0 {
+			a.lib.gamePID = 0
+			a.lib.launched = ""
+			if e := requireClosedGame(); e != nil {
+				a.error(e)
+			} else if e = openTarget(a.win, "steam://rungameid/98800"); e != nil {
+				a.error(e)
+			} else {
+				a.notify("Removal verified. Steam launch requested.")
+			}
 		} else {
 			a.lib.gamePID = result.pid
 			a.lib.launched = result.id
@@ -641,6 +674,9 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 		return 0
 	case 0x10:
 		if a.campaign != nil {
+			return 0
+		}
+		if !a.active && a.protectNative() {
 			return 0
 		}
 		if a.active {

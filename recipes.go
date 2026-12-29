@@ -25,8 +25,11 @@ type recipeDef struct {
 }
 type recipeLists [len(recipeTools)][]int
 type recipeLayout struct {
-	stock, extra []recipeDef
-	other        string
+	items                  *itemDependencies
+	stock, extra, previous []recipeDef
+	packages               []string
+	requireSource          bool
+	other                  string
 }
 
 func parseRecipes(data []byte) ([]recipeDef, error) {
@@ -66,6 +69,11 @@ func packageRecipes(pkgs []modPackage) (recipeLayout, error) {
 		return recipeLayout{}, err
 	}
 	var r recipeLayout
+	for _, p := range pkgs {
+		if len(p.content) > 0 {
+			r.packages = append(r.packages, p.ID)
+		}
+	}
 	h := sha256.New()
 	var names []string
 	for name := range files {
@@ -242,6 +250,9 @@ func recipePositions(old, next []string) ([]int, bool) {
 }
 
 func (r recipeLayout) migrate(level []byte, embedded []recipeDef, prior []int) ([]byte, error) {
+	if len(r.previous) > 0 {
+		return r.reverse(level, embedded)
+	}
 	next := slices.Concat(r.stock, r.extra, embedded)
 	current, err := locateRecipes(level, next)
 	if err != nil {
@@ -304,6 +315,9 @@ func (r recipeLayout) migrate(level []byte, embedded []recipeDef, prior []int) (
 		result = out
 	}
 	if current != nil {
+		if r.requireSource && result == nil {
+			return nil, errors.New("existing recipes have no matching campaign history. Restore the original DSE Data folder or a pre-content backup")
+		}
 		return nil, nil
 	}
 	if result == nil {

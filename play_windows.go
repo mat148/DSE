@@ -45,6 +45,10 @@ func (o playOptions) start() error {
 	o.out.say("Waiting for Dungeons of Dredmor. Start the game if it is closed.")
 	for !stoppingNow(o.stop) {
 		pid, e := findGame()
+		if o.previewPID != 0 && errors.Is(e, errNoGame) {
+			o.out.say("Dredmor closed.")
+			return nil
+		}
 		if o.previewPID != 0 && (e != nil || pid != o.previewPID) {
 			return errors.New("DSE-launched game closed. Use Launch game to restart")
 		}

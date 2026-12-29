@@ -84,12 +84,17 @@ type campaignRecord struct {
 	Other      string
 	RecipeKeys []string
 	Prior      []int
+	Packages   []string
+	Removing   *removalPlan `json:",omitempty"`
 }
 
 func (s saveStore) campaignPath() string {
 	return filepath.Join(filepath.Dir(s.dataDir), "campaign-content.json")
 }
 func (s saveStore) campaignSlots() (map[string]string, error) {
+	return s.projectSlots(nil)
+}
+func (s saveStore) projectSlots(changes map[string][32]byte) (map[string]string, error) {
 	hashes := map[string]string{}
 	err := s.scanSaves(nil, "", func(name string, b []byte) error {
 		rel, ok := strings.CutPrefix(name, "Game/")
@@ -97,7 +102,11 @@ func (s saveStore) campaignSlots() (map[string]string, error) {
 			return nil
 		}
 		slot, _, _ := strings.Cut(rel, "/")
-		hashes[slot] = fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%s/%s/%x", hashes[slot], rel, sha256.Sum256(b)))))
+		sum := sha256.Sum256(b)
+		if v, ok := changes[name]; ok {
+			sum = v
+		}
+		hashes[slot] = fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%s/%s/%x", hashes[slot], rel, sum))))
 		return nil
 	})
 	return hashes, err
@@ -116,6 +125,9 @@ func (s saveStore) checkCampaign(id string) error {
 	var prev campaignRecord
 	if json.Unmarshal(b, &prev) != nil || prev.Baseline == nil || len(prev.Content) != 64 {
 		return errors.New("invalid campaign-content.json. Check your DSE backups")
+	}
+	if prev.Removing != nil {
+		return errors.New("finish interrupted native content removal before changing mods")
 	}
 	if id == prev.Content {
 		return nil
@@ -148,6 +160,9 @@ func (s saveStore) prepareCampaign(id string, r recipeLayout, closed func() erro
 	} else if !os.IsNotExist(e) {
 		return e
 	}
+	if prev.Removing != nil {
+		return errors.New("finish interrupted native content removal")
+	}
 	keys := r.keys()
 	same := prev.Content == id
 	positions, retained := recipePositions(prev.RecipeKeys, keys)
@@ -171,7 +186,8 @@ func (s saveStore) prepareCampaign(id string, r recipeLayout, closed func() erro
 	if err = s.checkSync(backup, nil, func(string) {}); err != nil {
 		return err
 	}
-	record := campaignRecord{Content: id, Baseline: slots, Backup: backup, Other: r.other, RecipeKeys: keys}
+	record := campaignRecord{Content: id, Baseline: slots, Backup: backup, Other: r.other, RecipeKeys: keys, Packages: r.packages}
+	r.requireSource = !same
 	if same || additive {
 		record.Baseline = prev.Baseline
 		record.Backup = prev.Backup
@@ -180,7 +196,7 @@ func (s saveStore) prepareCampaign(id string, r recipeLayout, closed func() erro
 			record.Prior = positions
 		}
 	}
-	return s.migrateRecipes(r, record.Prior, closed, func() error {
+	return s.migrateRecipes(r, record.Prior, closed, nil, func() error {
 		current, e := s.campaignSlots()
 		if e != nil {
 			return e
@@ -197,6 +213,11 @@ func (s saveStore) prepareCampaign(id string, r recipeLayout, closed func() erro
 
 // Do not attribute subsequent ordinary Steam saves to a rolled-back trial.
 func (s saveStore) releaseCampaign() error {
+	if _, err := os.Lstat(s.campaignPath()); err == nil {
+		if _, err = os.Lstat(s.journal()); !os.IsNotExist(err) {
+			return errors.New("resolve interrupted save recovery before releasing native content")
+		}
+	}
 	if err := s.checkCampaign(""); err != nil {
 		return err
 	}

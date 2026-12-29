@@ -67,12 +67,19 @@ type campaignResult struct {
 	err error
 }
 
-func runCampaign(game, data string, s saveStore, pkgs []modPackage) (uint32, string, error) {
+func runCampaign(game, data string, s saveStore, pkgs, installed []modPackage) (uint32, string, error) {
 	if _, err := findGame(); err != errNoGame {
 		return 0, "", errors.New("close Dredmor before staging native content")
 	}
 	if err := verifyContentSource(game, filepath.Join(game, "expansion3")); err != nil {
 		return 0, "", err
+	}
+	files, _, err := mergeContent(pkgs)
+	if err != nil {
+		return 0, "", err
+	}
+	if len(files) == 0 {
+		return 0, "", s.prepareSelection(game, "", pkgs, installed, requireClosedGame)
 	}
 	dir, id, err := stageCampaign(game, data, pkgs)
 	if err != nil {
@@ -84,11 +91,7 @@ func runCampaign(game, data string, s saveStore, pkgs []modPackage) (uint32, str
 			os.RemoveAll(dir)
 		}
 	}()
-	layout, err := campaignRecipes(game, pkgs)
-	if err != nil {
-		return 0, "", err
-	}
-	if err = s.prepareCampaign(id, layout, requireClosedGame); err != nil {
+	if err = s.prepareSelection(game, id, pkgs, installed, requireClosedGame); err != nil {
 		return 0, "", err
 	}
 	if _, err = findGame(); err != errNoGame {
@@ -125,7 +128,7 @@ func (a *manager) campaignLaunch() bool {
 		return true
 	}
 	store := saveStore{root, filepath.Join(a.lib.data(), "Saves")}
-	if len(files) == 0 {
+	if len(files) == 0 && store.checkCampaign("") == nil {
 		if err = store.releaseCampaign(); err != nil {
 			a.error(err)
 			return true
@@ -143,7 +146,14 @@ func (a *manager) campaignLaunch() bool {
 		a.error(err)
 		return true
 	}
-	if msgBox(a.win, "Launch experimental native content?", "DSE backs up your regular saves and automatically updates known recipe lists on existing characters when required. Pause Steam Cloud and keep a separate backup first. Native content can change item IDs. Always launch these saves through DSE with the same content, including on other computers. Direct Steam launches bypass this check. Continue?", 0x134) != 6 {
+	var installed []modPackage
+	for _, entry := range a.lib.entries {
+		if entry.valid() {
+			installed = append(installed, entry.pkg)
+		}
+	}
+	warning := "DSE backs up the profile and updates crafting lists on all supported saves. Recipes from disabled packages, including learned secrets, may be removed. DSE blocks unsafe item removal. Pause Steam Cloud and keep separate backups. Launch through DSE every time. Save and exit Dredmor before stopping DSE. Continue?"
+	if msgBox(a.win, "Prepare campaign and apply mod changes?", warning, 0x134) != 6 {
 		return true
 	}
 	ch := make(chan campaignResult, 1)
@@ -151,7 +161,10 @@ func (a *manager) campaignLaunch() bool {
 	data := a.lib.data()
 	a.notify("Preparing native content and verifying save backups…")
 	a.update()
-	go func() { pid, id, e := runCampaign(game, data, store, pkgs); ch <- campaignResult{pid, id, e} }()
+	go func() {
+		pid, id, e := runCampaign(game, data, store, pkgs, installed)
+		ch <- campaignResult{pid, id, e}
+	}()
 	return true
 }
 
