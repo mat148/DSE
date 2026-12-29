@@ -637,6 +637,10 @@ func runManager() error {
 		return e
 	}
 	home := filepath.Dir(exe)
+	preview := len(os.Args) == 3 && os.Args[2] == "--bookcase-preview" && os.Getenv("CX_BOTTLE") == "DSEPathTest"
+	if preview {
+		home = filepath.Join(home, "BookcasePreview")
+	}
 	// Share the 0.18 mutex to prevent two launchers attaching to one game.
 	mutex, _, e := kernel.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(wide("Local\\DSEAlpha018SingleInstance"))))
 	if mutex == 0 {
@@ -649,6 +653,11 @@ func runManager() error {
 	lib, e := loadLibrary(home)
 	if e != nil {
 		return e
+	}
+	if preview {
+		if e := previewBooks(lib); e != nil {
+			return e
+		}
 	}
 	a := newManager(lib)
 	defer a.release()

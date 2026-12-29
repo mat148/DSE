@@ -262,7 +262,7 @@ func (o playOptions) connect(d *session, ch character, w worldView, h *scriptHos
 		d.book.art.init(dir)
 	}
 	if p.hud != nil && len(p.capture.bookRecipes()) != 0 {
-		o.out.say("Bookcases ready. Visit the Pocket Dimension to place and open bookcases.")
+		o.out.say(p.capture.bookStatus(p.catalog))
 	}
 	if p.capture.pursuitMode() != pursuitOff {
 		o.out.say("Monster pursuit ready. Waiting for Dredmor to find a detour.")

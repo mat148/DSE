@@ -457,3 +457,19 @@ func (c capturePlan) nativeStorage() bool {
 	}
 	return false
 }
+
+// The live item catalog does not establish that an anvil recipe is available.
+func (c capturePlan) bookStatus(items itemCatalog) string {
+	if !c.nativeStorage() {
+		return "Bookcase storage interface loaded."
+	}
+	if len(items.byID) == 0 {
+		return "Could not verify bookcase crafting for this character. Item list unavailable."
+	}
+	for _, name := range []string{bookDefaultTitle, nativeBook.timber} {
+		if it, ok := items.byName[name]; ok && it.kind == 2 && items.describe(it.kind, it.subtype) == name {
+			return "Bookcase item detected. Check the Smithing anvil for the recipe."
+		}
+	}
+	return "Bookcase item missing or ambiguous for this character. DSE cannot confirm anvil crafting."
+}

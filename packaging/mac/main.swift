@@ -11,32 +11,6 @@ let files = FileManager.default
 let home = files.homeDirectoryForCurrentUser
 let wine = home.appendingPathComponent(
   "Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine")
-let install = home.appendingPathComponent("Library/Application Support/DSE/Current")
-
-func manager(checkOnly: Bool = false) throws {
-  let exe = install.appendingPathComponent("DSE.exe")
-  guard files.isExecutableFile(atPath: wine.path),
-        files.isReadableFile(atPath: exe.path),
-        files.isReadableFile(atPath: install.appendingPathComponent("Mods").path) else {
-    throw SetupError("Check CrossOver in ~/Applications and DSE.exe and Mods in \(install.path).")
-  }
-  if checkOnly { return }
-  let task = Process()
-  task.executableURL = wine
-  task.currentDirectoryURL = install
-  task.arguments = ["--bottle", "Steam", "--no-wait", exe.path, "--crossover"]
-  let log = install.appendingPathComponent("CrossOver-launch.log")
-  try Data().write(to: log, options: .atomic)
-  let writer = try FileHandle(forWritingTo: log)
-  defer { try? writer.close() }
-  task.standardInput = FileHandle.nullDevice
-  task.standardOutput = writer
-  task.standardError = writer
-  try task.run()
-  task.waitUntilExit()
-  if task.terminationStatus != 0 { throw SetupError("Check \(log.path) for launch errors.") }
-}
-
 // Only the signed core is managed. Never copy into Mods or Data.
 func prepare(_ root: URL) throws {
   let core = Bundle.main.resourceURL!.appendingPathComponent("Core")
@@ -89,7 +63,7 @@ do {
     guard try Data(contentsOf: sentinel) == Data("keep".utf8) else { throw SetupError("Update failed") }
   } else {
     try prepare(install)
-    try manager(checkOnly: CommandLine.arguments.contains("--check"))
+    try openInstalledDSE()
   }
 } catch {
   if CommandLine.arguments.count > 1 {

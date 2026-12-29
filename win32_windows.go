@@ -24,7 +24,7 @@ var (
 const (
 	guiWidth   = 956
 	guiHeight  = 646
-	windowName = "DSE 0.38.0  |  Dredmor Script Extender"
+	windowName = "DSE 0.39.0  |  Dredmor Script Extender"
 	winStyle   = 0x02ca0000 // clip children, caption, system menu, minimize
 )
 

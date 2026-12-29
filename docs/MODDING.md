@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.38.0-alpha.3 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.39.0-alpha.1 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -302,7 +302,7 @@ Test a disposable run with only your package enabled, then with others. Check Ac
 
 ## Pocket Dimension storage
 
-With the `storage.bookcase` permission, call `dse.bookcase("Bookcase")` at load time. Install the separate PocketBookcases.zip in Dredmor. Its craftDB and itemDB define the recipe and the nonstacking item. DSE recognizes a single untagged or DSE-tagged Bookcase of the expected armour class. The older two-argument recipes remain available for legacy mods when native placement is disabled. Existing wooden cases remain accessible.
+With the `storage.bookcase` permission, call `dse.bookcase("Bookcase")` at load time. The isolated Bookcases preview loads content from the same DSE ZIP before startup. Standard Steam launches do not load these additions. The packaged craftDB and itemDB define the recipe and the nonstacking item. DSE recognizes a single untagged or DSE-tagged Bookcase of the expected armour class. The older two-argument recipes remain available for legacy mods when native placement is disabled. Existing wooden cases remain accessible.
 
 Only the player chooses the spot, spends ingredients and moves stacks. Lua receives no item handles or access to hidden inventory. The game saves each bookcase and its contents in the character’s Pocket Dimension. Keep this mod available for access to those items.
 

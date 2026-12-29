@@ -1,3 +1,9 @@
+# 0.39 release notes
+
+## 0.39.0-alpha.1
+
+The [offline Bookcases preview](docs/PLAYTEST-039.md) loads item data, artwork and an anvil recipe from one DSE ZIP. The launcher checks the package and original tables before starting the dedicated test game. The manager now distinguishes item detection from recipe availability. Use only the prepared disposable profile. Steam campaigns and Windows remain unverified.
+
 # 0.38 release notes
 
 See the [DSE roadmap](ROADMAP.md) for upcoming milestones and release criteria.

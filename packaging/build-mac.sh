@@ -16,7 +16,7 @@ plutil -replace CFBundleVersion -string "$version" "$bundle/Contents/Info.plist"
 swiftc -O packaging/mac/Mark.swift packaging/mac/Icon.swift -o "$stage/mark"
 "$stage/mark" "$stage/DSE.iconset"
 iconutil -c icns "$stage/DSE.iconset" -o "$assets/DSE.icns"
-swiftc -O -target "$(uname -m)-apple-macos13.0" packaging/mac/main.swift -o "$bundle/Contents/MacOS/DSE"
+swiftc -O -target "$(uname -m)-apple-macos13.0" packaging/mac/main.swift packaging/mac/Manager.swift -o "$bundle/Contents/MacOS/DSE"
 codesign --force --sign - "$bundle"
 codesign --verify --strict --deep "$bundle"
 name=$(basename "$archive" -win-x86.zip)-Mac-CrossOver.zip
