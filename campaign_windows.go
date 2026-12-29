@@ -3,11 +3,13 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -82,7 +84,11 @@ func runCampaign(game, data string, s saveStore, pkgs []modPackage) (uint32, str
 			os.RemoveAll(dir)
 		}
 	}()
-	if err = s.bindCampaign(id); err != nil {
+	layout, err := campaignRecipes(game, pkgs)
+	if err != nil {
+		return 0, "", err
+	}
+	if err = s.prepareCampaign(id, layout, requireClosedGame); err != nil {
 		return 0, "", err
 	}
 	if _, err = findGame(); err != errNoGame {
@@ -137,7 +143,7 @@ func (a *manager) campaignLaunch() bool {
 		a.error(err)
 		return true
 	}
-	if msgBox(a.win, "Launch experimental native content?", "This uses your regular Dredmor saves. Pause Steam Cloud and keep a separate backup first. Native content can change item IDs. Always launch these saves through DSE with the same content, including on other computers. Direct Steam launches bypass this check. Continue?", 0x134) != 6 {
+	if msgBox(a.win, "Launch experimental native content?", "DSE backs up your regular saves and automatically updates known recipe lists on existing characters when required. Pause Steam Cloud and keep a separate backup first. Native content can change item IDs. Always launch these saves through DSE with the same content, including on other computers. Direct Steam launches bypass this check. Continue?", 0x134) != 6 {
 		return true
 	}
 	ch := make(chan campaignResult, 1)
@@ -163,5 +169,39 @@ func (a *manager) checkNativeUpdate(old, next modPackage) error {
 		return e
 	}
 	store := saveStore{root, filepath.Join(a.lib.data(), "Saves")}
-	return store.checkCampaign("")
+	if err := store.checkCampaign(""); err != nil {
+		// Check the entire enabled set, since packages are sorted by ID.
+		pkgs, pickErr := a.lib.pick()
+		if pickErr != nil {
+			return err
+		}
+		for i, p := range pkgs {
+			if p.ID != old.ID || p.digest != old.digest {
+				continue
+			}
+			_, id, e := mergeContent(pkgs)
+			if e != nil || store.checkCampaign(id) != nil {
+				return err
+			}
+			before, e := packageRecipes(pkgs)
+			if e != nil {
+				return e
+			}
+			pkgs[i] = next
+			after, e := packageRecipes(pkgs)
+			if e != nil {
+				return e
+			}
+			_, retained := recipePositions(before.keys(), after.keys())
+			if retained && len(after.extra) > len(before.extra) && before.other == after.other {
+				var prev campaignRecord
+				b, e := os.ReadFile(store.campaignPath())
+				if e == nil && json.Unmarshal(b, &prev) == nil && prev.Content == id && prev.Other == before.other && slices.Equal(prev.RecipeKeys, before.keys()) {
+					return nil
+				}
+			}
+		}
+		return err
+	}
+	return nil
 }

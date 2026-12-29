@@ -35,12 +35,19 @@ func (s saveStore) endSession(result error) error {
 
 // Pair the game files and mod checkpoint, including inactive Pocket Dimension storage.
 func (s saveStore) recovery(ch character, d saveData) (string, error) {
+	return s.recoveryExpected(ch, d, "")
+}
+
+func (s saveStore) recoveryExpected(ch character, d saveData, expected string) (string, error) {
 	if !d.valid() || s.dataDir == "" {
 		return "", errors.New("invalid recovery checkpoint")
 	}
 	key, err := s.fingerprint(ch)
 	if err != nil {
 		return "", err
+	}
+	if expected != "" && key != expected {
+		return "", errors.New("save changed before recovery checkpoint")
 	}
 	d.Fingerprint = key
 	data, err := json.MarshalIndent(d, "", "  ")

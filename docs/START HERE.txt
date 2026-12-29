@@ -1,10 +1,17 @@
-DREDMOR SCRIPT EXTENDER    0.40.0-alpha.2
+DREDMOR SCRIPT EXTENDER    0.40.0-alpha.3
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
 about. This unsigned alpha temporarily attaches a debugger to the game.
 A crash or forced close can end Dredmor and lose unsaved progress. Gameplay
 changes can persist in your saves. Use only mods from people you trust.
+
+RECIPE MIGRATION
+
+Pause Steam Cloud and back up the entire profile and DSE Data first.
+On upgrade, keep the original packages enabled for the first launch.
+Launch game in DSE checks all supported saves before the main menu
+and adds new public recipes. A direct Steam launch skips this step.
 
 INSTALL AND UPDATE
 

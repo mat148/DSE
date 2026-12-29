@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const product = "DSE-0.40.0-alpha.2-win-x86"
+const product = "DSE-0.40.0-alpha.3-win-x86"
 const folder = "DSE 0.40.0"
 
 func must(e error) {

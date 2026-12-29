@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -76,9 +78,12 @@ func stageCampaign(game, data string, pkgs []modPackage) (string, string, error)
 }
 
 type campaignRecord struct {
-	Content  string
-	Baseline map[string]string
-	Backup   string
+	Content    string
+	Baseline   map[string]string
+	Backup     string
+	Other      string
+	RecipeKeys []string
+	Prior      []int
 }
 
 func (s saveStore) campaignPath() string {
@@ -128,11 +133,32 @@ func (s saveStore) checkCampaign(id string) error {
 }
 
 func (s saveStore) bindCampaign(id string) error {
+	return s.prepareCampaign(id, recipeLayout{}, func() error { return nil })
+}
+
+func (s saveStore) prepareCampaign(id string, r recipeLayout, closed func() error) error {
 	if _, err := os.Lstat(s.journal()); !os.IsNotExist(err) {
 		return errors.New("check interrupted save recovery before launching native content")
 	}
-	if err := s.checkCampaign(id); err != nil {
-		return err
+	var prev campaignRecord
+	if b, e := os.ReadFile(s.campaignPath()); e == nil {
+		if json.Unmarshal(b, &prev) != nil || prev.Baseline == nil || len(prev.Content) != 64 || len(prev.Prior) > len(prev.RecipeKeys) {
+			return errors.New("invalid native campaign history")
+		}
+	} else if !os.IsNotExist(e) {
+		return e
+	}
+	keys := r.keys()
+	same := prev.Content == id
+	positions, retained := recipePositions(prev.RecipeKeys, keys)
+	additive := prev.Other != "" && prev.Other == r.other && len(keys) > len(prev.RecipeKeys) && retained
+	if !additive {
+		if err := s.checkCampaign(id); err != nil {
+			return err
+		}
+	}
+	if same && prev.Other != "" && (prev.Other != r.other || !slices.Equal(keys, prev.RecipeKeys)) {
+		return errors.New("native campaign history does not match the staged data")
 	}
 	slots, err := s.campaignSlots()
 	if err != nil {
@@ -145,11 +171,28 @@ func (s saveStore) bindCampaign(id string) error {
 	if err = s.checkSync(backup, nil, func(string) {}); err != nil {
 		return err
 	}
-	var prev campaignRecord
-	if b, e := os.ReadFile(s.campaignPath()); e == nil && json.Unmarshal(b, &prev) == nil && prev.Content == id {
-		return nil
+	record := campaignRecord{Content: id, Baseline: slots, Backup: backup, Other: r.other, RecipeKeys: keys}
+	if same || additive {
+		record.Baseline = prev.Baseline
+		record.Backup = prev.Backup
+		record.Prior = prev.Prior
+		if additive {
+			record.Prior = positions
+		}
 	}
-	return atomicJSON(s.campaignPath(), campaignRecord{id, slots, backup})
+	return s.migrateRecipes(r, record.Prior, closed, func() error {
+		current, e := s.campaignSlots()
+		if e != nil {
+			return e
+		}
+		if !maps.Equal(current, slots) {
+			return errors.New("save files changed during campaign preparation")
+		}
+		if e = closed(); e != nil {
+			return e
+		}
+		return atomicJSON(s.campaignPath(), record)
+	})
 }
 
 // Do not attribute subsequent ordinary Steam saves to a rolled-back trial.

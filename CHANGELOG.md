@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.3
+
+Launch game automatically migrates supported existing crafting lists when DSE packages add recipes. DSE preserves learned recipes, remaps embedded mod entries, verifies backups and stops on ambiguous layouts. See [upgrade instructions](docs/CAMPAIGNS.md#existing-characters).
+
 ## 0.40.0-alpha.2
 
 Native content mods now show On or Off in the mod list. Launch instructions remain in the details panel. Error and Review labels still take priority. Campaign loading and save handling are unchanged.

@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.40.0-alpha.2 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.40.0-alpha.3 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -315,6 +315,8 @@ Test a disposable run with only your package enabled, then with others. Reconnec
 ## Native content in a DSE package
 
 For the experimental [campaign launcher](CAMPAIGNS.md) or the isolated test profile, put a content directory next to dse.json and main.lua. A comment in main.lua is enough for a content-only mod. A folder or ZIP works. A ZIP may have one enclosing directory. Each enabled package contributes files at Launch game. DSE rebuilds from a clean copy in ascending mod ID order. Restart the game after changes. Standard Steam launches cannot stage these files.
+
+Existing characters receive public recipes from `content/craftDB.xml` automatically at campaign launch. No Lua callback is required. Use `hidden="1"` for recipes players must discover. For compatible updates add new entries and retain every existing recipe verbatim in order. Keep other native files unchanged. See [migration limits](CAMPAIGNS.md#existing-characters).
 
 | File below content/ | Root and supported records |
 | --- | --- |
