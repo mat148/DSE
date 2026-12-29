@@ -137,7 +137,7 @@ func (a *manager) paint(dc uintptr) {
 	a.label(dc, count, 145, 116, 177, 40, 14, 600, slate, right)
 	a.box(dc, 23, 160, 319, 1, ruleColor)
 	if len(a.lib.entries) == 0 {
-		a.label(dc, "Add a ZIP or put a mod folder in Mods, then select Refresh.", 43, 184, 264, 100, 16, 400, slate, wrap)
+		a.label(dc, "Add a ZIP or enter a GitHub repository below Activity.", 43, 184, 264, 100, 16, 400, slate, wrap)
 	}
 	a.box(dc, 23, 498, 319, 1, ruleColor)
 	a.panel(dc, 362, 106, 572, 180)
@@ -173,6 +173,7 @@ func (a *manager) paint(dc uintptr) {
 	a.panel(dc, 362, 302, 572, 254)
 	a.label(dc, "Activity", 382, 310, 97, 38, 19, 700, ink, middle)
 	a.box(dc, 363, 352, 570, 1, ruleColor)
+	a.label(dc, "GitHub", 381, 361, 60, 31, 15, 600, ink, middle)
 	info := "Start DSE, then launch Dredmor or load a test character."
 	if e, ok := a.selected(); ok && e.hasPeaceChoice() && a.lib.choices.selected(e) {
 		info = "Start DSE before creating a character. Existing monsters keep their disposition."
@@ -181,10 +182,16 @@ func (a *manager) paint(dc uintptr) {
 		info = "Enable a mod to start a game session."
 	}
 	if len(a.lib.entries) == 0 {
-		info = "Choose Add ZIP to install your first mod. Review permissions before enabling it."
+		info = "Use Add ZIP or GitHub to install your first mod. Review permissions before enabling it."
 	}
 	if a.active {
 		info = "Keep DSE open during play. Stop before changing mods."
+	}
+	if s := a.git.checks[""]; s.summary == "Update available" && !a.active {
+		info = "DSE " + s.available + " available on GitHub. Installed " + alphaVersion + "."
+	}
+	if a.git.setup && a.git.result == nil {
+		info = "GitHub setup     Enter the public client ID, then choose Connect. Open Player guide for instructions."
 	}
 	a.label(dc, info, 23, 563, 908, 26, 15, 500, slate, middle)
 }
@@ -211,6 +218,9 @@ func (a *manager) draw(item drawItem) {
 		badge, bc, tc := "Off", paper, mute
 		if a.lib.choices.selected(entry) {
 			badge, bc, tc = "On", lightPine, pine
+		}
+		if check, ok := a.git.checks[entry.pkg.ID]; ok && check.installed == entry.pkg.Version && check.summary == "Update available" {
+			label = "↑ " + label
 		}
 		if !entry.valid() {
 			badge, bc, tc, label = "Error", lightRuby, ruby, entry.file
@@ -253,7 +263,7 @@ func (a *manager) draw(item drawItem) {
 
 func platformLabel() string {
 	if slices.Contains(os.Args, "--crossover") || os.Getenv("CX_BOTTLE") != "" {
-		return "0.39.0   /   MAC  ·  CROSSOVER   /   ALPHA 2"
+		return "0.39.1   /   MAC  ·  CROSSOVER   /   ALPHA 1"
 	}
-	return "0.39.0   /   WINDOWS ALPHA 2"
+	return "0.39.1   /   WINDOWS ALPHA 1"
 }

@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.39.0-alpha.2
+DREDMOR SCRIPT EXTENDER    0.39.1-alpha.1
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -20,9 +20,57 @@ selected Mods into it. Keep one active copy. Use Open folder to inspect
 your installed packages. Fresh installations have no mods enabled.
 Check that every required mod is present before loading an old character.
 
+GITHUB MODS AND VERSION CHECKS
+
+Paste a repository URL or owner/repository in the GitHub field and
+choose Add / link. Public projects work without signing in. DSE offers
+a disabled installation for new IDs. For an installed ID, confirm the
+source to track versions while keeping your current files. Inspect
+Details before enabling a download. Only trust sources you recognize.
+
+Check updates contacts GitHub for DSE and linked mods on demand.
+Activity shows installed and available versions, including prereleases.
+An arrow indicates an available update. Check Details for a mod's source.
+A missing source or inaccessible repository means the version is unknown.
+This build checks versions only. To upgrade, follow the backup and manual
+replacement instructions above. Keep the previous package with its saves.
+
+PRIVATE GITHUB ACCESS
+
+One-time setup for the owner of the private repositories
+
+1. In a browser, visit https://github.com/settings/apps/new
+   Choose a unique name and enter the project's GitHub URL as Homepage URL.
+2. Enable Device Flow. Leave Callback URL empty and turn off Active
+   under Webhook. DSE does not need a webhook, private key or client secret.
+3. Give Repository permissions > Contents read-only access. Keep the
+   required Metadata permission and leave other permissions disabled.
+   For personal testing select Only on this account. Create the GitHub App.
+4. On its settings page, choose Install App, select your account and
+   grant access only to DSE and the private mod repositories you need.
+   Copy the public Client ID starting with Iv from General.
+
+In the launcher
+
+1. Choose Sign in. On first use paste the public client ID in the GitHub
+   field and choose Connect. Never paste a token, key or client secret.
+2. Confirm the code in the browser at https://github.com/login/device
+   and check the app and requested permissions. DSE shows the code in
+   the GitHub field while waiting. Choose Cancel to stop waiting.
+3. After approval use Add / link or Check updates. DSE stores the public
+   client ID in this profile. Authorization stays in memory until sign-out,
+   expiry or exit. Sign in again when needed. To switch apps, sign out,
+   paste the new public client ID in the GitHub field and choose Sign in.
+
+If a private repository is unavailable, check that both your account
+and the installed GitHub App have access. Sign out clears the local
+session. Revoke access separately in your GitHub account if needed.
+
+PLAYING WITH MODS
+
 DSE starts with an empty Mods folder. All examples are optional downloads.
 
-1. Use Add ZIP for a trusted DSE package. Check Details and click Enable.
+1. Use Add ZIP or Add / link. Check Details and click Enable.
    To update, move the previous copy out of Mods and Refresh before
    adding the new ZIP. Review changed packages and enable them again.
 2. For native content use Content test in the prepared CrossOver profile.

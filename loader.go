@@ -66,7 +66,7 @@ func parseMod(file string, metadata, source []byte) (modPackage, error) {
 			return p, errors.New("invalid or duplicate manifest field")
 		}
 		switch k {
-		case "api", "id", "name", "version", "description", "author", "permissions", "self_spells", "target_spells", "tile_spells", "drops", "pngs":
+		case "api", "id", "name", "version", "description", "author", "permissions", "self_spells", "target_spells", "tile_spells", "drops", "pngs", "repository":
 		default:
 			return p, fmt.Errorf("unknown manifest field %q", shortText(k, 60))
 		}
@@ -81,6 +81,13 @@ func parseMod(file string, metadata, source []byte) (modPackage, error) {
 	}
 	if err := decodeOne(metadata, &p.manifest); err != nil {
 		return p, fmt.Errorf("dse.json: %w", err)
+	}
+	if p.Repository != "" {
+		repo, e := githubRepo(p.Repository)
+		if e != nil {
+			return p, e
+		}
+		p.Repository = repo
 	}
 	if p.API != modAPI {
 		return p, fmt.Errorf("requires API %d, this build supports %d", p.API, modAPI)
@@ -306,6 +313,8 @@ func discoverMods(folder string) ([]modEntry, error) {
 // Grant consent only to the exact manifest, artwork and script shown to the player.
 // ZIP timestamps and documentation are excluded from the digest.
 type choices struct {
+	Repositories     map[string]string `json:"repositories,omitempty"`
+	ClientID         string            `json:"github_client_id,omitempty"`
 	Enabled          map[string]string `json:"enabled"`
 	Full             bool              `json:"full_combat"`
 	AllowRandomPeace bool              `json:"allow_random_peaceful_monsters"`

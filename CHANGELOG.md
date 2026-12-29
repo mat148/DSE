@@ -1,5 +1,9 @@
 # 0.39 release notes
 
+## 0.39.1-alpha.1
+
+Install or link a mod from a GitHub repository and check versions in Activity. Authors can add an optional repository field. Private sign-in uses GitHub App device authorization with a session-only token. See [setup and test coverage](docs/GITHUB.md). Automatic file replacement remains out of scope for this build.
+
 ## 0.39.0-alpha.2
 
 The [offline content loader](docs/PLAYTEST-039.md) combines enabled packages, checks common conflicts and blocks content changes with existing saves. Mods supply portable storage through `dse.container`, including the name and artwork. The player build no longer distributes a mod skin or checks for a particular package digest.

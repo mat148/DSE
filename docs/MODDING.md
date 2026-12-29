@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.39.0-alpha.2 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.39.1-alpha.1 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -10,6 +10,16 @@ DSE 0.39.0-alpha.2 runs Lua source next to the original Windows game. The public
 A fresh installation contains no mods. Use **Add ZIP** to play a packaged mod. For an editable copy, use **Open folder** and extract the mod under Mods. Keep only one copy per ID.
 
 Each detected character change or game restart creates new Lua runtimes. Queued changes and actor IDs expire. A matching save can restore stored values, so reset per-connection flags on session.start. Stop DSE before editing or changing the enabled set.
+
+## GitHub distribution
+
+To let players check versions after a manual installation, include the optional field `"repository": "https://github.com/owner/project"` in dse.json. A player can also use **Add / link** to associate the repository with an existing mod ID. A locally confirmed source takes priority. Use one stable ID and one mod per repository.
+
+Version your manifest with semantic versions such as `1.2.0` or `1.2.0-alpha.10`. Match the tag to the manifest, optionally prefixing the tag with `v`. DSE compares the first 100 releases and first 100 tags, includes prereleases, skips draft releases and picks the highest semantic version. Tags remain visible independently of release drafts. Version checks compare version numbers and cannot detect changes published under the same version.
+
+For installation, attach one DSE ZIP to the release. DSE checks its reported size and SHA-256 digest when supplied. If the chosen version has no ZIP, DSE downloads the source archive at its tag. Repositories without version tags use the default branch, including for version checks. For either archive path put dse.json and main.lua at the root or in one enclosing folder. Keep the download under 2 MiB with at most 128 entries. Source archives containing large art sources or extra manifests may need a packaged release. A URL declared inside the package must agree with the install source.
+
+The package uses the existing DSE validator and starts disabled. Review changes to native content carefully. Steam Workshop files and existing installations are left in place. Network access belongs to the launcher only. Lua cannot access GitHub credentials. See START HERE for private repository setup.
 
 ## Make a mod
 

@@ -1,6 +1,6 @@
 # DSE roadmap
 
-**Current build — 0.39.0-alpha.2 · Private testing · Lua API 1**
+**Current build — 0.39.1-alpha.1 · Private testing · Lua API 1**
 
 The goal is to let mod authors add mechanics to the original Dungeons of Dredmor without needing a custom DSE build for each mod. Windows is the primary player platform. CrossOver is the day-to-day test environment on Mac.
 
@@ -9,6 +9,8 @@ The goal is to let mod authors add mechanics to the original Dungeons of Dredmor
 [Current API](docs/MODDING.md) · [Acceptance checklist](docs/ACCEPTANCE.md) · [Workshop playthrough](docs/WORKSHOP-PLAYTEST.md) · [Release notes](CHANGELOG.md)
 
 ## What works today
+
+0.39.1 adds on-demand GitHub install, source linking and version checks for the launcher and mods. GitHub App device authorization needs a live private-repository test. Next update work includes compatibility checks, permission review, rollback and signed self-updates. The original Workshop milestones below remain open.
 
 The [0.39 content preview](docs/PLAYTEST-039.md) combines multiple DSE packages in a prepared offline profile. Windows, Steam deployment, existing saves and unchanged classic imports remain open.
 
@@ -43,14 +45,14 @@ For each milestone, build one small playable example first. Test it in the origi
 
 Today Dredmor loads XML content separately. DSE scripts can respond to supported content in the running game, but DSE cannot identify its Workshop source. These steps are proposed for 0.39.
 
-| Version | Milestone | How to verify it |
+| Milestone ID | Milestone | How to verify it |
 | --- | --- | --- |
-| 0.39.0 | Discover local and Steam Workshop mods | Compare the list with Dredmor’s launcher. Distinguish installed, enabled and confirmed active mods. Show unknown when activation cannot be verified. |
-| 0.39.1 | Import classic XML ZIPs unchanged | Install an existing archive through DSE without adding Lua or a manifest. Confirm Dredmor loads its content once and the original archive stays unchanged. |
-| 0.39.2 | Manage classic, scripted and hybrid mods in one list | Show source, dependencies, conflicts and load order. Verify enable and disable changes after restart. If Dredmor requires manual activation, direct the player to its launcher. Leave Workshop files and updates under Steam’s control. |
-| 0.39.3 | Support hybrid mods | Pair a native mod with optional Lua behavior. Disable the script and verify the original content still works. Prevent duplicate installation when Steam already supplies the native mod. |
-| 0.39.4 | Expose mod status and dependencies to Lua | Let authors query active mods by stable ID and declare required or optional dependencies. Test missing, disabled and incompatible versions. Skip optional features safely and explain blocked starts. |
-| 0.39.5 | Test real third-party Workshop mods | On Windows and CrossOver, compare the same save copy with DSE off, attached and running a Lua companion. Verify a modded item triggers the expected event once, then repeat after a Workshop update and reload. Record tested versions and limitations. |
+| Workshop 1 | Discover local and Steam Workshop mods | Compare the list with Dredmor’s launcher. Distinguish installed, enabled and confirmed active mods. Show unknown when activation cannot be verified. |
+| Workshop 2 | Import classic XML ZIPs unchanged | Install an existing archive through DSE without adding Lua or a manifest. Confirm Dredmor loads its content once and the original archive stays unchanged. |
+| Workshop 3 | Manage classic, scripted and hybrid mods in one list | Show source, dependencies, conflicts and load order. Verify enable and disable changes after restart. If Dredmor requires manual activation, direct the player to its launcher. Leave Workshop files and updates under Steam’s control. |
+| Workshop 4 | Support hybrid mods | Pair a native mod with optional Lua behavior. Disable the script and verify the original content still works. Prevent duplicate installation when Steam already supplies the native mod. |
+| Workshop 5 | Expose mod status and dependencies to Lua | Let authors query active mods by stable ID and declare required or optional dependencies. Test missing, disabled and incompatible versions. Skip optional features safely and explain blocked starts. |
+| Workshop 6 | Test real third-party Workshop mods | On Windows and CrossOver, compare the same save copy with DSE off, attached and running a Lua companion. Verify a modded item triggers the expected event once, then repeat after a Workshop update and reload. Record tested versions and limitations. |
 
 **Installation and recovery** — Keep these checks throughout the series.
 

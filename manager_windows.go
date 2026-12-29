@@ -33,6 +33,10 @@ const (
 	uiBackups
 	uiRestore
 	uiAbout
+	uiGithub
+	uiCheck
+	uiSign
+	uiRepo
 )
 
 type latestState struct {
@@ -58,6 +62,7 @@ func (m *latestState) take() (displayState, []string) {
 }
 
 type manager struct {
+	git     gitPanel
 	preview chan previewResult
 	sample  previewResult
 	hud     panelWindow
@@ -111,6 +116,7 @@ func (a *manager) layout() error {
 		text       string
 		x, y, w, h int
 	}{
+		{uiGithub, "Add / link", 625, 361, 88, 31}, {uiCheck, "Check updates", 719, 361, 118, 31}, {uiSign, "Sign in", 843, 361, 72, 31},
 		{uiImport, "Add ZIP", 35, 509, 84, 35}, {uiRefresh, "Refresh", 126, 509, 82, 35}, {uiFolder, "Open folder", 215, 509, 115, 35},
 		{uiToggle, "Enable", 777, 230, 137, 36}, {uiAbout, "Details", 668, 230, 98, 36}, {uiBackups, "Backups", 482, 311, 138, 32}, {uiRestore, "Restore", 630, 311, 137, 32}, {uiPreview, "Preview mods", 686, 311, 121, 32}, {uiLogs, "Open logs", 777, 311, 137, 32},
 		{uiStart, "Start DSE", 22, 593, 153, 40}, {uiSteam, "Launch game", 186, 593, 150, 40},
@@ -124,17 +130,20 @@ func (a *manager) layout() error {
 	if _, e = a.child("BUTTON", "Allow random peaceful monsters", 3, uiRandomPeace, 382, 196, 528, 26); e != nil {
 		return e
 	}
-	log, e := a.child("EDIT", "", 0x00200844, uiLog, 381, 364, 537, 176)
+	if e := a.githubLayout(); e != nil {
+		return e
+	}
+	log, e := a.child("EDIT", "", 0x00200844, uiLog, 381, 402, 537, 139)
 	if e != nil {
 		return e
 	}
 	send(log, 0xc5, 60000, 0)
 	a.populate(a.lib.initialMod())
-	a.addLine("Double-click a mod or press Space to turn it on or off.")
+	a.addLine("Enter a GitHub repository to install or link a mod. Check updates compares versions.")
 	if n, b := a.lib.active(); b > 0 {
 		a.addLine(fmt.Sprintf("Blocked mods (%d). Select one to see why.", b))
 	} else if n == 0 {
-		a.addLine("Use Add ZIP to install a trusted mod. Review its permissions before enabling it.")
+		a.addLine("New mods start disabled. Review permissions before enabling them.")
 	}
 	return nil
 }
@@ -254,11 +263,12 @@ func (a *manager) update() {
 		a.title(uiSteam, "Launch game")
 	}
 	enable(a.controls[uiSteam], !a.stopping && !a.status.monsterReady && (a.status.character == "" || a.status.panels != nil))
+	a.gitButtons()
 	refresh(a.win)
 }
 func (a *manager) importFile(name string) {
 	a.dismissPreview()
-	if a.active || a.preview != nil || name == "" {
+	if a.git.result != nil || a.active || a.preview != nil || name == "" {
 		return
 	}
 	id, e := a.lib.importZip(name)
@@ -297,6 +307,12 @@ func (a *manager) details() {
 	if len(p.Drops) > 0 {
 		s += "\nItems   " + strings.Join(p.Drops, ", ")
 	}
+	if repo := a.lib.repository(p); repo != "" {
+		s += "\n\nGitHub   " + repo
+	}
+	if check, ok := a.git.checks[p.ID]; ok && check.installed == p.Version {
+		s += "\n" + check.summary + "  " + check.available
+	}
 	s += "\n\nPackage fingerprint\n" + p.digest
 	msgBox(a.win, "Mod details", s, 0x40)
 }
@@ -311,6 +327,8 @@ func (a *manager) click(id uintptr) {
 		a.dismissPreview()
 	}
 	switch id {
+	case uiGithub, uiCheck, uiSign:
+		a.gitClick(id)
 	case uiRandomPeace:
 		if !a.active && a.preview == nil && current.hasPeaceChoice() {
 			allow := send(a.controls[uiRandomPeace], 0xf0, 0, 0) == 1 // BM_GETCHECK
@@ -529,6 +547,7 @@ func (a *manager) stopPlay() {
 }
 func (a *manager) poll() {
 	defer a.syncPanel()
+	a.pollGit()
 	if a.preview != nil {
 		select {
 		case sample := <-a.preview:
@@ -601,7 +620,7 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 			return 1
 		}
 	case 0x2b:
-		if l != 0 && w >= uiList && w <= uiAbout {
+		if l != 0 && w >= uiList && w <= uiSign {
 			var item drawItem
 			kernel.NewProc("RtlMoveMemory").Call(uintptr(unsafe.Pointer(&item)), l, unsafe.Sizeof(item))
 			a.draw(item)
@@ -619,7 +638,7 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 			if event == 2 {
 				a.click(uiToggle)
 			}
-		} else if event == 0 && id > uiList && id <= uiAbout {
+		} else if event == 0 && id > uiList && id <= uiSign {
 			a.click(id)
 		}
 		return 0
@@ -653,6 +672,7 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 		user.NewProc("DestroyWindow").Call(hwnd)
 		return 0
 	case 0x02:
+		a.stopGit()
 		a.destroyPanel()
 		user.NewProc("PostQuitMessage").Call(0)
 		return 0
