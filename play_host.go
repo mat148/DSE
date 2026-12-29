@@ -53,7 +53,7 @@ func newPlay(ch character, player uint32, pkgs []modPackage) *playSession {
 			if grant == objectGrant {
 				p.objects = new(objectLink)
 			}
-			if grant == objectGrant || grant == "ui.hud" || grant == bookPermission {
+			if grant == objectGrant || grant == "ui.hud" || grant == bookPermission || grant == containerPermission {
 				p.hud = new(panelLink)
 				p.regularHUD = p.regularHUD || grant == "ui.hud"
 			} else if grant == "ui.panel" {
@@ -76,6 +76,17 @@ func (p *playSession) configureSpells(r reader) {
 		}
 	}
 	p.catalog, p.drops = r.loadItems(want)
+	for _, rule := range p.capture.books {
+		if rule != nil && rule.label != "" {
+			p.catalog.container = rule.label
+			if rule.ownItem {
+				name := rule.label + " (Unlabeled)"
+				if it, ok := p.catalog.byName[name]; !ok || it.kind != 2 || p.catalog.describe(2, it.subtype) != name {
+					p.catalog.container = ""
+				}
+			}
+		}
+	}
 	if len(want) == 0 {
 		return
 	}

@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const product = "DSE-0.39.0-alpha.1-win-x86"
+const product = "DSE-0.39.0-alpha.2-win-x86"
 const folder = "DSE 0.39.0"
 
 func must(e error) {
@@ -87,7 +87,7 @@ func windowsText(file string) []byte {
 }
 func build(dir string) string {
 	// Compile from an allowlist, keeping build resources out of legacy binaries.
-	for _, name := range []string{"go.mod", "go.sum", "art/bookcases/bookshelf-raised.png"} {
+	for _, name := range []string{"go.mod", "go.sum"} {
 		write(filepath.Join(dir, name), read(name))
 	}
 	src, e := filepath.Glob("*.go")

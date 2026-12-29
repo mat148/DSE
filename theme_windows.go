@@ -77,8 +77,11 @@ func (a *manager) label(dc uintptr, text string, x, y, w, h, size, bold, color i
 }
 func grantsText(p modPackage) string {
 	var names []string
+	if len(p.content) > 0 {
+		names = append(names, "native game content")
+	}
 	for _, permission := range p.Permissions {
-		names = append(names, map[string]string{objectGrant: "interactive dungeon objects", bookPermission: "craft and store items in the Pocket Dimension", "ui.hud": "in-game HUD", "ui.panel": "floating panel", "ui.hotbar": "spell bar", "player.gold": "gold", "player.health": "healing", "player.shield": "shields", "player.mana": "mana", "monster.pursuit": "monster pursuit", visionPermission: "sight direction", peacePermission: "peaceful starts", "monster.guard": "monster guards", "monster.health": "monster HP", "inventory.stack": "food stacks", "spell.tile": "floor spells", "spell.target": "targeted spells", "spell.self": "self spells", "item.drop": "item drops"}[permission])
+		names = append(names, map[string]string{objectGrant: "interactive dungeon objects", containerPermission: "portable storage", bookPermission: "craft and store items in the Pocket Dimension", "ui.hud": "in-game HUD", "ui.panel": "floating panel", "ui.hotbar": "spell bar", "player.gold": "gold", "player.health": "healing", "player.shield": "shields", "player.mana": "mana", "monster.pursuit": "monster pursuit", visionPermission: "sight direction", peacePermission: "peaceful starts", "monster.guard": "monster guards", "monster.health": "monster HP", "inventory.stack": "food stacks", "spell.tile": "floor spells", "spell.target": "targeted spells", "spell.self": "self spells", "item.drop": "item drops"}[permission])
 	}
 	if len(names) == 0 {
 		return "Events and private mod data only"
@@ -250,7 +253,7 @@ func (a *manager) draw(item drawItem) {
 
 func platformLabel() string {
 	if slices.Contains(os.Args, "--crossover") || os.Getenv("CX_BOTTLE") != "" {
-		return "0.39.0   /   MAC  ·  CROSSOVER   /   ALPHA 1"
+		return "0.39.0   /   MAC  ·  CROSSOVER   /   ALPHA 2"
 	}
-	return "0.39.0   /   WINDOWS ALPHA 1"
+	return "0.39.0   /   WINDOWS ALPHA 2"
 }

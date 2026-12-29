@@ -266,7 +266,7 @@ func (u *bookUI) activate(t bookTarget) bookRequest {
 		}
 		wood, iron := b.ingredients(u.recipes[u.recipe])
 		if u.recipes[u.recipe] == nativeBook && wood < 0 {
-			u.notice = "Craft a Bookcase at the anvil first."
+			u.notice = "Obtain the storage item first."
 		} else if u.recipes[u.recipe] != nativeBook && (wood < 0 || iron < 0) {
 			u.notice = "Bring the selected plain item and one Iron Ingot in your pack or belt."
 		} else if len(b.free) == 0 {

@@ -409,6 +409,20 @@ func (a *manager) click(id uintptr) {
 			a.addLine("Dredmor may already be open. Check the game window.")
 			return
 		}
+		if a.lib.preview {
+			if a.active {
+				a.addLine("Stop DSE before staging content.")
+				return
+			}
+			if msgBox(a.win, "Launch offline content?", "Only use trusted mods. Dredmor loads enabled content before Lua starts. Use disposable saves in this isolated game.", 0x134) == 6 {
+				if err := launchContent(a.lib); err != nil {
+					a.error(err)
+				} else {
+					a.addLine("Offline game launched. Choose Start DSE at the main menu.")
+				}
+			}
+			return
+		}
 		if e := openTarget(a.win, "steam://rungameid/98800"); e != nil {
 			a.addLine("Start Dredmor from your usual shortcut. DSE will find it once connected.")
 		} else {
@@ -438,6 +452,21 @@ func (a *manager) startPlay() {
 	a.populate(current.pkg.ID)
 	if e != nil {
 		a.error(e)
+		return
+	}
+	files, id, err := mergeContent(pkgs)
+	if err != nil {
+		a.error(err)
+		return
+	}
+	if a.lib.preview {
+		pid, err := findGame()
+		if err != nil || pid != a.lib.gamePID || id != a.lib.launched {
+			a.addLine("Use Launch game with the current content selection before Start DSE.")
+			return
+		}
+	} else if len(files) > 0 {
+		a.addLine("Native content requires the isolated Content test profile. Disable content mods for Steam.")
 		return
 	}
 	root, e := documentsDir()
@@ -484,7 +513,7 @@ func (a *manager) startPlay() {
 		fmt.Fprintf(a.log, "Mod %s %s (%s)    SHA-256 %s\r\n", pkg.ID, pkg.Version, grantsText(pkg), pkg.digest)
 	}
 	a.update()
-	opt := playOptions{pkgs: pkgs, store: store, stop: a.stop, full: a.lib.choices.Full, out: playOutput{a.updates.note, a.updates.show}}
+	opt := playOptions{previewPID: a.lib.gamePID, pkgs: pkgs, store: store, stop: a.stop, full: a.lib.choices.Full, out: playOutput{a.updates.note, a.updates.show}}
 	done := a.done
 	go func() { done <- opt.start() }()
 }
@@ -637,9 +666,9 @@ func runManager() error {
 		return e
 	}
 	home := filepath.Dir(exe)
-	preview := len(os.Args) == 3 && os.Args[2] == "--bookcase-preview" && os.Getenv("CX_BOTTLE") == "DSEPathTest"
+	preview := len(os.Args) == 3 && os.Args[2] == "--content-preview" && os.Getenv("CX_BOTTLE") == "DSEContent"
 	if preview {
-		home = filepath.Join(home, "BookcasePreview")
+		home = filepath.Join(home, "ContentPreview")
 	}
 	// Share the 0.18 mutex to prevent two launchers attaching to one game.
 	mutex, _, e := kernel.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(wide("Local\\DSEAlpha018SingleInstance"))))
@@ -655,9 +684,7 @@ func runManager() error {
 		return e
 	}
 	if preview {
-		if e := previewBooks(lib); e != nil {
-			return e
-		}
+		lib.preview = true
 	}
 	a := newManager(lib)
 	defer a.release()
@@ -702,7 +729,7 @@ func (a *manager) restoreSave() error {
 	if err != nil {
 		return err
 	}
-	warning := fmt.Sprintf("Restore %s from %s?\n\nPause Steam Cloud first. Use only your own recovery ZIP. This will roll back the entire slot, including bookcases and mod data. DSE keeps the displaced save in a separate DSE-previous folder.", slot, filepath.Base(path))
+	warning := fmt.Sprintf("Restore %s from %s?\n\nPause Steam Cloud first. Use only your own recovery ZIP. This will roll back the entire slot, including storage containers and mod data. DSE keeps the displaced save in a separate DSE-previous folder.", slot, filepath.Base(path))
 	if msgBox(a.win, "Restore saved progress?", warning, 0x134) != 6 {
 		return nil
 	}

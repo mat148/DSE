@@ -105,7 +105,7 @@ func loadScript(p modPackage) (*luaMod, error) {
 var luaBindings = map[string]int{
 	"sprite_png": 2, "object_info": 3, "place_wide_object": 7, "sprite": 3, "place_object": 6, "object": 1, "remove_object": 1,
 	"on": 2, "pursuit": 1, "log": 1, "get": 1, "set": 2,
-	"bookcase": 2, "correct_facing": 0, "prevent_random_peace": 0,
+	"container": 3, "bookcase": 2, "correct_facing": 0, "prevent_random_peace": 0,
 	"player": 0, "monsters": 0, "actor": 1,
 	"inventory": 0, "equipment": 0, "item": 1, "statuses": 0,
 	"linked": 0, "can_cast": 1,
@@ -163,7 +163,7 @@ func (m *luaMod) initialize(p modPackage) (*luaMod, error) {
 		if _, err = rt.Call1(r.MainThread(), rt.FunctionValue(main)); err != nil {
 			return err
 		}
-		if len(m.handlers) == 0 && m.pursuit == nil && m.awareness == nil && m.books == nil {
+		if len(m.handlers) == 0 && m.pursuit == nil && m.awareness == nil && m.books == nil && len(m.pkg.content) == 0 {
 			return errors.New("main.lua registered no events")
 		}
 		return nil
@@ -305,11 +305,34 @@ func (m *luaMod) invoke(name string, c *rt.GoCont) (rt.Cont, error) {
 	case "sprite_png", "object_info", "place_wide_object", "sprite", "place_object", "object", "remove_object":
 		return m.objectAPI(name, c)
 	}
+	if name == "container" || name == "bookcase" && c.NArgs() == 1 {
+		perm := containerPermission
+		label, ok := c.Arg(0).TryString()
+		rule := &bookRule{label: label, recipes: []bookRecipe{nativeBook}}
+		if name == "bookcase" {
+			perm = bookPermission
+		} else {
+			if !m.pkg.declaresContainer(label) {
+				return nil, errors.New("container requires a matching sleeve item in this package")
+			}
+			rule.ownItem = true
+			panel, ok1 := c.Arg(1).TryString()
+			sprite, ok2 := c.Arg(2).TryString()
+			if !ok1 || !ok2 || !rule.appearance(m.pkg, panel, sprite) {
+				return nil, errors.New("invalid container panel or sprite")
+			}
+		}
+		if a != nil || m.books != nil || !ok || !plain(label, 8) || len(label) < 4 || strings.ContainsAny(label, "%#()") || !slices.Contains(m.pkg.Permissions, perm) {
+			return nil, errors.New("register one portable container at load time with the storage permission and a 4-8 byte label")
+		}
+		m.books = rule
+		return c.Next(), nil
+	}
 	if name == "bookcase" {
 		timber, aOK := c.Arg(0).TryString()
 		fitting, bOK := c.Arg(1).TryString()
-		if c.NArgs() == 1 && timber == nativeBook.timber {
-			fitting, bOK = "", true
+		if fitting == "" || m.books != nil && m.books.label != "" {
+			return nil, errors.New("invalid legacy recipe")
 		}
 		if a != nil || !slices.Contains(m.pkg.Permissions, bookPermission) || !aOK || !bOK {
 			return nil, errors.New("register bookcase(timber, fitting) at load time with storage.bookcase permission")

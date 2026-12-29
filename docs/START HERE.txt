@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.39.0-alpha.1
+DREDMOR SCRIPT EXTENDER    0.39.0-alpha.2
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -25,8 +25,9 @@ DSE starts with an empty Mods folder. All examples are optional downloads.
 1. Use Add ZIP for a trusted DSE package. Check Details and click Enable.
    To update, move the previous copy out of Mods and Refresh before
    adding the new ZIP. Review changed packages and enable them again.
-2. Pocket Bookcases 4 is restricted to the prepared offline CrossOver
-   test profile. Use Bookcases test in DSE.app. Keep Steam saves separate.
+2. For native content use Content test in the prepared CrossOver profile.
+   Enable trusted packages and click Launch game before Start DSE.
+   Use disposable saves only. Keep the same content for existing saves.
 3. Start Dredmor in windowed mode at 1x. Choose Start DSE at the main
    menu. Wait for backup checks and any monster rules before playing.
 4. Save while connected. Wait for Mod data saved. Choose Stop DSE and

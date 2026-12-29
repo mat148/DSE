@@ -65,7 +65,7 @@ func caseLabel(it bookItem) string {
 	}
 	_, name, _ := unpackTitle(it.title)
 	if name == "" {
-		return "Bookcase"
+		return it.container
 	}
 	return name
 }

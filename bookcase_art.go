@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
+	"image/png"
 	"os"
 
 	xdraw "golang.org/x/image/draw"
@@ -17,6 +19,9 @@ import (
 // These original sprites and the short-lived item images belong to the
 // renderer. A mod has no filename, pixel buffer or drawing code in the game.
 type bookArt struct {
+	artwork                    []byte
+	panel                      []byte
+	sprite                     string
 	skin                       caseSkin
 	furniture                  map[[3]int]*image.RGBA
 	text, title, small, footer font.Face
@@ -30,18 +35,27 @@ func (a *bookArt) init(dir string) {
 	for i := range a.shelves {
 		a.shelves[i] = drawBookcase(i)
 	}
+	if pic, e := png.Decode(bytes.NewReader(a.artwork)); e == nil && pic.Bounds() == image.Rect(0, 0, 32, 64) {
+		img := image.NewRGBA(pic.Bounds())
+		draw.Draw(img, img.Bounds(), pic, image.Point{}, draw.Src)
+		for i := range a.shelves {
+			a.shelves[i] = img
+		}
+	}
 	root, e := os.OpenRoot(dir)
 	if e != nil {
-		a.skin = loadCaseSkin(nil)
+		a.skin = loadCaseSkin(nil, a.panel)
 		return
 	}
 	defer root.Close()
-	a.skin = loadCaseSkin(root)
+	a.skin = loadCaseSkin(root, a.panel)
 	// Reference the local game installation only. Never package its art.
-	if data, err := readLimited(root, "dungeon/bookshelf.spr", 65536); err == nil {
-		for i := range a.shelves {
-			if img := localShelf(data, i); img != nil {
-				a.shelves[i] = img
+	if localStorageSprite.MatchString(a.sprite) {
+		if data, err := readLimited(root, a.sprite, 65536); err == nil {
+			for i := range a.shelves {
+				if img := localShelf(data, i); img != nil {
+					a.shelves[i] = img
+				}
 			}
 		}
 	}
@@ -134,82 +148,17 @@ func (c *bookCanvas) stud(x, y int) {
 	c.fill(x-1, y-2, 2, 2, 0xffec9a)
 }
 
-// 31 by 40 pixels before scaling. The shelf fills from the bottom up.
+// Neutral fallback when a package provides no usable world sprite.
 func drawBookcase(load int) *image.RGBA {
-	p := &bookCanvas{img: image.NewRGBA(image.Rect(0, 0, 31, 40))}
-	r := p.fill
-	// Plinth, feet and the inset wooden back.
-	r(2, 3, 27, 35, 0x1b1011)
-	r(3, 37, 5, 3, 0x1b1011)
-	r(23, 37, 5, 3, 0x1b1011)
-	for _, x := range []int{4, 24} {
-		r(x, 37, 3, 2, 0x74402c)
-		r(x, 38, 1, 1, 0xd38b49)
+	c := &bookCanvas{img: image.NewRGBA(image.Rect(0, 0, 32, 64))}
+	c.fill(2, 34, 28, 28, 0x442f20)
+	c.edge(2, 34, 28, 28, 0xcd9956, 0x221712)
+	c.fill(3, 42, 26, 2, 0x231910)
+	c.fill(14, 40, 4, 6, 0xedba5d)
+	for i := 0; i < load; i++ {
+		c.fill(6+i*7, 55, 5, 2, 0xd3b179)
 	}
-	r(4, 4, 23, 31, 0x311a1b)
-	for x := 5; x <= 24; x += 4 {
-		r(x, 7, 3, 27, 0x48261d)
-		r(x, 9, 1, 24, 0x5d3120)
-	}
-	// Little books of different heights, with gilded bindings.
-	books := [][2]uint32{{0x9f4338, 0xdc6f4c}, {0x446481, 0x85a5b2}, {0x29705d, 0x60a977}, {0xa36a24, 0xd99a41}, {0x744268, 0xb57582}}
-	for j := 0; j < 3; j++ {
-		y := 14 + 10*j
-		r(5, y-7, 21, 2, 0x291619)
-		n := []int{3, 1, 4}[j]
-		if j >= 3-load {
-			n = 7
-		}
-		for i := 0; i < n; i++ {
-			x := 5 + i*3
-			if j == 1 {
-				x = 24 - i*3
-			}
-			h := 5 + (i*7+j)%3
-			b := books[(3*i+j)%len(books)]
-			r(x, y-h, 3, h, 0x21171d)
-			r(x, y-h, 2, h-1, b[0])
-			r(x, y-h, 1, h-2, b[1])
-			r(x, y-h+1, 2, 1, 0xf3bf68)
-		}
-		if j == 0 && n < 7 { // Scrolls in the open end.
-			r(19, 11, 6, 3, 0x261816)
-			r(19, 11, 5, 2, 0xc28a53)
-			r(19, 11, 5, 1, 0xfdd48d)
-			r(20, 9, 4, 2, 0xddb16a)
-			r(21, 9, 2, 4, 0x9b4930)
-		}
-		r(4, y, 23, 3, 0x291318)
-		r(4, y, 23, 1, 0xe09c55)
-		r(4, y+1, 23, 1, 0x91512d)
-	}
-	// Corner columns, brass bindings and projecting cornice.
-	for _, x := range []int{2, 26} {
-		r(x, 4, 3, 32, 0x52271d)
-		r(x, 5, 1, 30, 0xbc723b)
-		r(x+1, 6, 1, 29, 0x95512e)
-		for _, y := range []int{6, 24, 34} {
-			r(x, y, 3, 2, 0xb57d32)
-			r(x, y, 2, 1, 0xffdc6e)
-			r(x+1, y+1, 2, 1, 0x613920)
-		}
-	}
-	r(0, 3, 31, 3, 0x201315)
-	r(1, 2, 29, 3, 0x8c4d2d)
-	r(2, 1, 27, 2, 0x201315)
-	r(3, 2, 25, 1, 0xe6b56d)
-	r(1, 3, 29, 1, 0xbe7941)
-	r(3, 5, 25, 1, 0x562819)
-	r(11, 1, 9, 5, 0x532e1e)
-	r(13, 0, 5, 7, 0x643e21)
-	r(12, 2, 7, 2, 0xecac41)
-	r(14, 1, 3, 5, 0xffd365)
-	r(14, 2, 3, 3, 0x246956)
-	r(14, 2, 2, 1, 0xacffcc)
-	r(1, 35, 29, 3, 0x251315)
-	r(2, 35, 27, 1, 0xe4a65b)
-	r(2, 36, 27, 1, 0x87412c)
-	return p.img
+	return c.img
 }
 
 func (a *bookArt) shelf(n int) *image.RGBA {

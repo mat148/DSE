@@ -30,11 +30,12 @@ func waitStopped(stop <-chan struct{}, ms int) bool {
 }
 
 type playOptions struct {
-	pkgs  []modPackage
-	store saveStore
-	stop  <-chan struct{}
-	out   playOutput
-	full  bool
+	previewPID uint32
+	pkgs       []modPackage
+	store      saveStore
+	stop       <-chan struct{}
+	out        playOutput
+	full       bool
 }
 
 func (o playOptions) start() error {
@@ -44,6 +45,9 @@ func (o playOptions) start() error {
 	o.out.say("Waiting for Dungeons of Dredmor. Start the game if it is closed.")
 	for !stoppingNow(o.stop) {
 		pid, e := findGame()
+		if o.previewPID != 0 && (e != nil || pid != o.previewPID) {
+			return errors.New("offline game closed. Use Launch game to restart the profile")
+		}
 		if errors.Is(e, errNoGame) {
 			if waitStopped(o.stop, 500) {
 				return nil
@@ -258,6 +262,13 @@ func (o playOptions) connect(d *session, ch character, w worldView, h *scriptHos
 		dir, _ := d.p.imagePath()
 		if dir != "" {
 			dir = filepath.Dir(dir)
+		}
+		for _, rule := range p.capture.books {
+			if rule != nil {
+				d.book.art.artwork = rule.artwork
+				d.book.art.panel = rule.panel
+				d.book.art.sprite = rule.sprite
+			}
 		}
 		d.book.art.init(dir)
 	}

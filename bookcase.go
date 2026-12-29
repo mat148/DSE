@@ -9,14 +9,15 @@ import (
 )
 
 const (
-	bookPermission = "storage.bookcase"
-	bookDraw       = 0x488f56
-	bookQueue      = 0x462735
-	bagBase        = 0x604de8
-	bagSlots       = 8 * 6
-	beltSlots      = 9
-	pocketSide     = 15
-	heldItem       = 0x605228
+	containerPermission = "storage.container"
+	bookPermission      = "storage.bookcase"
+	bookDraw            = 0x488f56
+	bookQueue           = 0x462735
+	bagBase             = 0x604de8
+	bagSlots            = 8 * 6
+	beltSlots           = 9
+	pocketSide          = 15
+	heldItem            = 0x605228
 )
 
 // Lua can register recipes. Only the player can spend a material or move a
@@ -24,16 +25,20 @@ const (
 // even after the recipe list is edited.
 type bookRecipe struct{ timber, fitting string }
 
-var nativeBook = bookRecipe{"Bookcase", ""}
+var nativeBook = bookRecipe{"@portable", ""}
 
 func (it bookItem) fixture() bool {
-	return it.name == nativeBook.timber && it.Kind == 2 && it.Count == 1 && it.cls == armorClass && len(it.title) <= 15
+	return it.container != "" && it.name == it.container && it.Kind == 2 && it.Count == 1 && it.cls == armorClass && len(it.title) <= 15
 }
 func (it bookItem) marker() bool { return it.fixture() || it.timber() }
 
 type bookRule struct {
-	recipes []bookRecipe
-	stopped atomic.Bool
+	label, sprite, panelPath string
+	ownItem                  bool
+	artwork                  []byte
+	panel                    []byte
+	recipes                  []bookRecipe
+	stopped                  atomic.Bool
 }
 
 func timberItem(name string) bool {
@@ -46,7 +51,7 @@ func timberItem(name string) bool {
 
 func (b *bookRule) add(recipe bookRecipe) error {
 	if recipe != nativeBook && (!timberItem(recipe.timber) || recipe.fitting != "Iron Ingot") || slices.Contains(b.recipes, recipe) {
-		return errors.New("bookcase needs a distinct plain wooden weapon or shield and Iron Ingot")
+		return errors.New("container needs a distinct plain wooden weapon or shield and Iron Ingot")
 	}
 	b.recipes = append(b.recipes, recipe)
 	return nil
@@ -61,7 +66,7 @@ func (b *bookRule) same(other *bookRule) bool {
 	if b == nil || other == nil {
 		return b == other
 	}
-	return slices.Equal(b.recipes, other.recipes)
+	return b.label == other.label && b.sprite == other.sprite && b.panelPath == other.panelPath && slices.Equal(b.recipes, other.recipes)
 }
 
 // Presentation and input use this check every frame. Only materialize
@@ -129,6 +134,7 @@ func pocketSize(v state) bool {
 }
 
 type bookItem struct {
+	container string
 	itemState
 	ptr, cls, sprite    uint32
 	name, title, locked string
@@ -243,7 +249,7 @@ func (b *bookWorld) request(kind bookAction, at, to mapTile, recipe bookRecipe, 
 	if kind == bookInstall {
 		q.item = b.loose[at]
 		if recipe != nativeBook || !adjacent(b.v, at) || b.cases[at] != nil || !q.item.fixture() || !q.item.canUse() || at == (mapTile{b.v.Width / 2, b.v.Height/2 - 3}) {
-			return q, "Drop one Bookcase on an empty adjacent tile."
+			return q, "Drop one Container on an empty adjacent tile."
 		}
 		return q, ""
 	}
@@ -254,11 +260,11 @@ func (b *bookWorld) request(kind bookAction, at, to mapTile, recipe bookRecipe, 
 		wood, iron := b.ingredients(recipe)
 		if recipe == nativeBook {
 			if wood < 0 {
-				return q, "Bring a Bookcase from the anvil."
+				return q, "Bring the storage item."
 			}
 			q.item = b.bag[wood]
 			if _, _, packed := unpackTitle(q.item.title); packed {
-				return q, "Place the packed bookcase from your hand."
+				return q, "Place the packed container from your hand."
 			}
 			return q, ""
 		}
@@ -270,7 +276,7 @@ func (b *bookWorld) request(kind bookAction, at, to mapTile, recipe bookRecipe, 
 	}
 	shelf := b.cases[at]
 	if shelf == nil || !shelf.wood.marker() {
-		return q, "Bookcase unavailable."
+		return q, "Container unavailable."
 	}
 	q.anchor = shelf.wood.ptr
 	switch kind {
@@ -290,7 +296,7 @@ func (b *bookWorld) request(kind bookAction, at, to mapTile, recipe bookRecipe, 
 			return q, "Invalid slot."
 		}
 		if len(shelf.items) >= bagSlots {
-			return q, "Bookcase full."
+			return q, "Container full."
 		}
 		if !b.hand.canUse() || b.hand.fixture() {
 			return q, "Cannot store this item."
@@ -303,7 +309,7 @@ func (b *bookWorld) request(kind bookAction, at, to mapTile, recipe bookRecipe, 
 		q.item = shelf.items[slot]
 	case bookStore:
 		if len(shelf.items) >= bagSlots {
-			return q, "Bookcase full. Take something out first."
+			return q, "Container full. Take something out first."
 		}
 		if slot < 0 || slot >= len(b.bag) || b.bag[slot].ptr == 0 {
 			return q, "Choose a stack."
@@ -396,7 +402,7 @@ func (b *bookWorld) plan(q bookRequest, recipes []bookRecipe) (bookPlan, string)
 				move(it, key, stash, -1)
 			}
 		} else if len(q.item.title) > 11 {
-			return p, "Unknown bookcase."
+			return p, "Unknown container."
 		}
 	case bookBuild:
 		wood, iron := b.ingredients(q.recipe)
@@ -413,7 +419,7 @@ func (b *bookWorld) plan(q bookRequest, recipes []bookRecipe) (bookPlan, string)
 		move(q.item, stash, empty, b.emptyPack())
 	case bookStore:
 		if q.item.fixture() {
-			return p, "Cannot store a bookcase."
+			return p, "Cannot store a container."
 		}
 		move(q.item, empty, stash, q.slot)
 	case bookMove:
@@ -432,14 +438,14 @@ func (b *bookWorld) plan(q bookRequest, recipes []bookRecipe) (bookPlan, string)
 func (p bookPlan) message() string {
 	switch p.request.kind {
 	case bookLift:
-		return "Picked up Bookcase."
+		return "Picked up Container."
 	case bookBuild, bookDirect, bookInstall:
 		if p.request.recipe == nativeBook {
-			return "Placed Bookcase."
+			return "Placed Container."
 		}
-		return "Built a bookcase with " + p.request.item.name + " and " + p.request.extra.name + "."
+		return "Built a container with " + p.request.item.name + " and " + p.request.extra.name + "."
 	case bookMove:
-		return "Moved bookcase and contents."
+		return "Moved container and contents."
 	}
 	verb := "Stored"
 	if p.request.kind == bookTake || p.request.kind == bookWithdraw {
@@ -461,15 +467,15 @@ func (c capturePlan) nativeStorage() bool {
 // The live item catalog does not establish that an anvil recipe is available.
 func (c capturePlan) bookStatus(items itemCatalog) string {
 	if !c.nativeStorage() {
-		return "Bookcase storage interface loaded."
+		return "Container storage interface loaded."
 	}
 	if len(items.byID) == 0 {
-		return "Could not verify bookcase crafting for this character. Item list unavailable."
+		return "Could not verify container crafting for this character. Item list unavailable."
 	}
-	for _, name := range []string{bookDefaultTitle, nativeBook.timber} {
+	for _, name := range []string{items.container + " (Unlabeled)", items.container} {
 		if it, ok := items.byName[name]; ok && it.kind == 2 && items.describe(it.kind, it.subtype) == name {
-			return "Bookcase item detected. Check the Smithing anvil for the recipe."
+			return "Storage item detected: " + items.container + "."
 		}
 	}
-	return "Bookcase item missing or ambiguous for this character. DSE cannot confirm anvil crafting."
+	return "Storage item missing or ambiguous for this character."
 }

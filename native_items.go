@@ -95,8 +95,9 @@ type itemInfo struct {
 	kind, subtype uint32
 }
 type itemCatalog struct {
-	byID   map[uint32]itemInfo
-	byName map[string]itemInfo
+	container string
+	byID      map[uint32]itemInfo
+	byName    map[string]itemInfo
 }
 
 func (c itemCatalog) describe(kind, subtype uint32) string {
@@ -111,7 +112,7 @@ func (r reader) loadItems(want map[string]bool) (itemCatalog, map[string]itemRef
 	if !ok {
 		return empty, nil
 	}
-	catalog := itemCatalog{map[uint32]itemInfo{}, map[string]itemInfo{}}
+	catalog := itemCatalog{"", map[uint32]itemInfo{}, map[string]itemInfo{}}
 	drops := map[string]itemRef{}
 	seen := map[string]string{}
 	for at := lo; at < hi; at += 4 {

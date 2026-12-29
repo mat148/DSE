@@ -2,22 +2,16 @@ package main
 
 import (
 	"bytes"
-	_ "embed"
 	"image"
 	"image/color"
 	"image/png"
 	"os"
+	"regexp"
 
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
 )
-
-// Only the original shelf background travels with DSE. The game provides
-// both button sets at runtime.
-//
-//go:embed art/bookcases/bookshelf-raised.png
-var shelfPanelPNG []byte
 
 type caseSkin struct {
 	panel               image.Image
@@ -42,7 +36,41 @@ func casePNG(root *os.Root, file string, w, h int) image.Image {
 	return pic
 }
 
-func loadCaseSkin(root *os.Root) caseSkin {
+var localStorageSprite = regexp.MustCompile(`^dungeon/[a-zA-Z0-9_-]+\.spr$`)
+
+func (b *bookRule) appearance(p modPackage, panel, sprite string) bool {
+	if sprite != "" && !localStorageSprite.MatchString(sprite) {
+		for _, f := range p.content {
+			if f.name == sprite && safeAsset.MatchString(sprite) {
+				cfg, e := png.DecodeConfig(bytes.NewReader(f.data))
+				if e != nil || cfg.Width != 32 || cfg.Height != 64 {
+					return false
+				}
+				b.artwork = f.data
+			}
+		}
+		if len(b.artwork) == 0 {
+			return false
+		}
+	}
+	b.sprite = sprite
+	b.panelPath = panel
+	if panel == "" {
+		return true
+	}
+	for _, f := range p.content {
+		if f.name == panel && safeAsset.MatchString(panel) {
+			cfg, e := png.DecodeConfig(bytes.NewReader(f.data))
+			if e != nil || cfg.Width != caseWidth || cfg.Height != caseHeight {
+				return false
+			}
+			b.panel = f.data
+			return true
+		}
+	}
+	return false
+}
+func loadCaseSkin(root *os.Root, shelfPanelPNG []byte) caseSkin {
 	var skin caseSkin
 	if pic, err := png.Decode(bytes.NewReader(shelfPanelPNG)); err == nil && pic.Bounds() == image.Rect(0, 0, caseWidth, caseHeight) {
 		skin.panel = pic

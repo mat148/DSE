@@ -7,7 +7,7 @@ import (
 	"sort"
 )
 
-const alphaVersion = "0.39.0-alpha.1"
+const alphaVersion = "0.39.0-alpha.2"
 const modAPI = 1
 
 type manifest struct {
@@ -25,6 +25,7 @@ type manifest struct {
 	Drops        []string `json:"drops,omitempty"`
 }
 type modPackage struct {
+	content contentSet
 	artwork map[string]image.Image
 	manifest
 	source           []byte

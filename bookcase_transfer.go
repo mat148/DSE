@@ -332,7 +332,7 @@ func waitOnRelease(r reader, write statWriter, regs *[179]uint32) error {
 		changes = append(changes, bookWord{at + uintptr(j*4), uintAt(event[:], j*4), v})
 	}
 	if e := changeBookWords(r, write, changes); e != nil {
-		return fmt.Errorf("bookcase confirmation failed. %w", e)
+		return fmt.Errorf("container confirmation failed. %w", e)
 	}
 	regs[43] = 3
 	return nil

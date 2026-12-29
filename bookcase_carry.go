@@ -78,9 +78,6 @@ func (r reader) shortBookString(at uintptr, previous, name string) ([]bookWord, 
 	return words, nil
 }
 
-const lenDefault = uint32(len(bookDefaultTitle))
-const bookDefaultTitle = "Bookcase (Unlabeled)"
-
 // Armor builds a temporary display string in the caller's output buffer.
 // Only customize an exact Bookcase result for a tagged live bag item.
 // Leave the item definition and the saved instance untouched.
@@ -89,7 +86,7 @@ func (r reader) bookDisplayName(it bookItem, out uint32) ([]bookWord, error) {
 		return nil, unstable
 	}
 	name := caseLabel(it)
-	if name == nativeBook.timber || len(name) > 11 || strings.ContainsAny(name, "%#\x00\r\n") {
+	if name == it.container || len(name) > 11 || strings.ContainsAny(name, "%#\x00\r\n") {
 		return nil, unstable
 	}
 	slot := beltSlots + int(it.by*8+it.bx)
@@ -105,11 +102,13 @@ func (r reader) bookDisplayName(it bookItem, out uint32) ([]bookWord, error) {
 		return nil, unstable
 	}
 	if uintAt(hdr[:], 20) == 15 {
-		return r.shortBookString(at, nativeBook.timber, name)
+		return r.shortBookString(at, it.container, name)
 	} // legacy shield
 	buf := uintAt(hdr[:], 0)
-	title := "Bookcase (" + name + ")"
-	if !valid(buf) || buf%4 != 0 || buf > 0xffffffdf || uintAt(hdr[:], 16) != lenDefault || uintAt(hdr[:], 20) != 31 || len(title) > 22 {
+	bookDefaultTitle := it.container + " (Unlabeled)"
+	lenDefault := uint32(len(bookDefaultTitle))
+	title := it.container + " (" + name + ")"
+	if lenDefault >= 24 || !valid(buf) || buf%4 != 0 || buf > 0xffffffdf || uintAt(hdr[:], 16) != lenDefault || uintAt(hdr[:], 20) != 31 || len(title) > 22 {
 		return nil, unstable
 	}
 	var old, next [24]byte

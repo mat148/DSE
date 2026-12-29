@@ -38,8 +38,9 @@ func (r reader) bookObject(ptr uint32, c itemCatalog, selected uint32) (bookItem
 		return bookItem{}, unstable
 	}
 	it.name = c.describe(it.Kind, it.Subtype)
-	if it.Kind == 2 && it.name == bookDefaultTitle {
-		it.name = nativeBook.timber
+	if it.Kind == 2 && c.container != "" && (it.name == c.container+" (Unlabeled)" || it.name == c.container && c.byName[c.container+" (Unlabeled)"].name == "") {
+		it.name = c.container
+		it.container = c.container
 	}
 	cls := (itemRef{kind: it.Kind}).class()
 	switch it.Kind {
@@ -74,11 +75,11 @@ func (r reader) bookObject(ptr uint32, c itemCatalog, selected uint32) (bookItem
 			it.title = title
 		}
 	}
-	if it.name == nativeBook.timber && it.Kind == 2 {
+	if it.container != "" && it.Kind == 2 {
 		tag, err := r.name(b[0x78:0x90])
 		name, ok := caseName(tag)
 		if err != nil || !ok || it.title != "" || uintAt(b, 0x8c) != 15 {
-			it.locked = "Unsupported bookcase."
+			it.locked = "Unsupported container."
 		} else {
 			it.title = name
 		}

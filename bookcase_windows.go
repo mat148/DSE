@@ -81,14 +81,14 @@ func (d *session) reserveBookMoves(p bookPlan, root uint32) (uint32, error) {
 		if ok != 0 && written == size {
 			return base, nil
 		}
-		err = fmt.Errorf("cannot prepare bookcase data. %v", e)
+		err = fmt.Errorf("cannot prepare container data. %v", e)
 	}
 	return 0, errors.Join(err, d.freeBookMoves(base))
 }
 func (d *session) freeBookMoves(ptr uint32) error {
 	ok, _, e := kernel.NewProc("VirtualFreeEx").Call(d.proc, uintptr(ptr), 0, 0x8000)
 	if ok == 0 {
-		return fmt.Errorf("could not release temporary bookcase data. %w", e)
+		return fmt.Errorf("could not release temporary container data. %w", e)
 	}
 	return nil
 }
@@ -115,7 +115,7 @@ func (d *session) bookStep(regs *[179]uint32, stop bool) error {
 		after, verify := r.confirmBookPlan(t.before, t.plan, p.catalog)
 		e := d.freeBookMoves(t.base)
 		if verify != nil {
-			p.out.say("Bookcase transfer could not be confirmed. Reload your last save before continuing.")
+			p.out.say("Container transfer could not be confirmed. Reload your last save before continuing.")
 			return errors.Join(verify, e)
 		}
 		msg := t.plan.message()
@@ -125,7 +125,7 @@ func (d *session) bookStep(regs *[179]uint32, stop bool) error {
 		if open {
 			s.ui.openCase(t.plan.request.at)
 		}
-		p.out.say("[Bookcases] " + msg)
+		p.out.say("[Containers] " + msg)
 		return e
 	}
 	if s.pending == nil {

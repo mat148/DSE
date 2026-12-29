@@ -52,7 +52,7 @@ func (u *bookUI) compactFrame(a *bookArt, screen image.Point, tiles []bookHit, w
 		c := &bookCanvas{bookArt: a, img: image.NewRGBA(image.Rect(0, 0, caseWidth, caseHeight)), hot: u.hot}
 		c.casePanel()
 		sh := u.snapshot.cases[u.focus]
-		title := "Bookcase"
+		title := sh.wood.container
 		if sh.wood.fixture() && sh.wood.title != "" {
 			title = sh.wood.title
 		}

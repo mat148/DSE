@@ -1,13 +1,17 @@
-# Single ZIP Bookcases preview
+# Content test in CrossOver
 
-Local CrossOver alpha only. The dedicated DSEPathTest bottle contains an offline copy of the Windows 1.1.4 game at C:\DSEOneBook, two pristine expansion3 XML tables under original, and a disposable QATiles profile. The Mac app offers Bookcases test when this fixture and Current/BookcasePreview/Mods exist. The installed test profile uses only the approved Pocket Bookcases 4 alpha 1 ZIP. The normal Steam profile remains separate. Never load these test saves in stock Dredmor.
+This is an offline development profile for the supported Windows build with Wizardlands. The app does not supply the game or provision a bottle. A prepared Mac needs a separate DSEContent bottle with local Documents, an offline game copy in C:\ContentGame, a pristine copy of its expansion3 directory in C:\ContentBase and an empty native mods directory. Turn off Steam Cloud and Workshop in this copy. Never point either directory at Steam or a campaign.
 
-DSE verifies the package, executable and original tables, then stages the two additional records and icon into the test game before startup. No launcher entry or embedded mod archive is required. This remains a local development fixture. It requires pre-provisioned test data and an exact package hash. It does not enable arbitrary XML imports or safe Steam campaign upgrades.
+1. Put trusted mod folders or ZIPs in ~/Library/Application Support/DSE/Current/ContentPreview/Mods. DSE.app shows **Content test** when this folder and the offline fixture exist.
+2. Review and enable packages. Choose **Launch game**, then **Start DSE** at the main menu. Start a disposable character.
+3. After saving, wait for confirmation. Stop DSE before quitting the game. Keep the exact native content with the save. If the profile has saves, changing the content fingerprint or losing the profile marker blocks staging.
+4. To change a test set, use a fresh offline profile. Never delete a game's saves to bypass a warning.
 
-## Results
+See the [package format](MODDING.md#native-content-in-a-dse-package). DSE appends supported records in mod ID order to a fresh copy of the last expansion, checks common collisions, then swaps the prepared directory into the offline clone. The launcher checks the executable and original tables. It never needs to approve a particular mod ID. Native XML can still cause game failures. Use trusted packages only.
 
-- Compared the stock catalog to the staged catalog on a disposable save. The original 751 names, types and IDs matched. Bookcase (Unlabeled) was appended as 751. This does not prove ID stability with other mods.
-- A fresh character crafted one case. The full inventory matched after Save & Quit and a new process. The native mod directory was empty and no mod archive was embedded.
-- After launching from the installed app, a character created before this recipe existed recognized the item but the recipe could not be confirmed. A historical smith3 test fixture previously associated with the missing-mod load failure crashed on load. Keep both away from campaign saves.
-- Created a second test character with the staged content and picked up the anvil, two sticks and three ingots. Saved before crafting, reloaded, connected DSE and crafted one case. Confirmed two ingots and one stick remained and one case appeared in backpack slot six. The test room supplies ingredients only during setup. Restored the offline stock rooms file before reload.
-- Pending tests include placement with the new content path, loaded case transfers, modded save compatibility, missing content on reload and Windows. Never ship the fixture, game files, raw diagnostic logs or test saves.
+## Evidence for alpha 2
+
+- The packaged launcher opened the isolated game, started three mods together and stopped cleanly. The live catalog contained a new item from a wrapped ZIP, a spell from a folder and a storage item. No native launcher mod was enabled.
+- In a separate fresh run with those tables and starting ingredients provided by a test room, one anvil craft consumed one stick and one ingot and added one storage item. The stock room file was restored afterward.
+- A different portable storage package loaded alone. Its catalog entry replaced the previous additions. The earlier spell, item and PNG were absent.
+- Automated tests cover deterministic merges, conflicting records, malformed input, content review, save mismatch refusal and custom skin dimensions. Live skill and monster definitions, spell casting, full storage transfer and reload cycles on this path, native Windows and Steam campaigns remain unverified.

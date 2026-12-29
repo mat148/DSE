@@ -55,9 +55,9 @@ func simulateMods(pkgs []modPackage, presses []previewPress, sample *previewResu
 	}
 	plan := h.subscriptions()
 	if recipes := plan.bookRecipes(); slices.Contains(recipes, nativeBook) {
-		result = append(result, "Enable Pocket Bookcases in Dredmor. Smith one Iron Ingot and one Hefty Stick at the anvil. Place in the Pocket Dimension. 48 slots per bookcase.")
+		result = append(result, "Portable storage registered. Place the configured item in the Pocket Dimension for 48 slots.")
 	} else if n := len(recipes); n != 0 {
-		result = append(result, fmt.Sprintf("Pocket Dimension storage registered. %d recipes, 48 slots per bookcase. Click Bookcases above Menu in a live game.", n))
+		result = append(result, fmt.Sprintf("Pocket Dimension storage registered. %d recipes, 48 slots per container.", n))
 	}
 	if plan.wantsAwareness(sightFacing) {
 		result = append(result, "Horizontal vision correction registered.")

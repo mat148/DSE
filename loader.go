@@ -88,7 +88,7 @@ func parseMod(file string, metadata, source []byte) (modPackage, error) {
 	if !modID.MatchString(p.ID) || !plain(p.Name, 72) || !plain(p.Version, 36) || p.Description != "" && !plain(p.Description, 384) || p.Author != "" && !plain(p.Author, 72) {
 		return p, errors.New("check the mod ID, name, version, author and description")
 	}
-	known := map[string]bool{objectGrant: true, bookPermission: true, "monster.pursuit": true, visionPermission: true, peacePermission: true, "ui.hud": true, "ui.panel": true, "ui.hotbar": true}
+	known := map[string]bool{objectGrant: true, containerPermission: true, bookPermission: true, "monster.pursuit": true, visionPermission: true, peacePermission: true, "ui.hud": true, "ui.panel": true, "ui.hotbar": true}
 	for _, perm := range permissions {
 		known[perm] = true
 	}
@@ -210,7 +210,11 @@ func readModZip(file string, b []byte) (modPackage, error) {
 	if e != nil {
 		return none, e
 	}
-	return p.loadPNGs(read)
+	p, e = p.loadPNGs(read)
+	if e != nil {
+		return none, e
+	}
+	return p.zipContent(archive, dir)
 }
 
 func readMod(root *os.Root, file string, isDir bool) (modPackage, error) {
@@ -239,7 +243,11 @@ func readMod(root *os.Root, file string, isDir bool) (modPackage, error) {
 	if e != nil {
 		return none, e
 	}
-	return p.loadPNGs(func(name string, limit int64) ([]byte, error) { return readLimited(dir, name, limit) })
+	p, e = p.loadPNGs(func(name string, limit int64) ([]byte, error) { return readLimited(dir, name, limit) })
+	if e != nil {
+		return none, e
+	}
+	return p.folderContent(dir)
 }
 func discoverMods(folder string) ([]modEntry, error) {
 	if err := os.MkdirAll(folder, 0700); err != nil {
@@ -318,6 +326,18 @@ func (c choices) pick(entries []modEntry) ([]modPackage, error) {
 	}
 	if len(picked) > maxMods {
 		return nil, fmt.Errorf("enable at most %d mods", maxMods)
+	}
+	storage := ""
+	for _, p := range picked {
+		if slices.Contains(p.Permissions, bookPermission) || slices.Contains(p.Permissions, containerPermission) {
+			if storage != "" {
+				return nil, fmt.Errorf("only one portable storage provider is supported: %s and %s", storage, p.ID)
+			}
+			storage = p.ID
+		}
+	}
+	if _, _, err := mergeContent(picked); err != nil {
+		return nil, err
 	}
 	return picked, nil
 }

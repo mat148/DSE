@@ -1,6 +1,6 @@
 # Dredmor Script Extender
 
-**0.39.0-alpha.1 · Private testing**
+**0.39.0-alpha.2 · Private testing**
 DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor. Mods can respond to combat, add spell-bar abilities and interactive objects, and keep state across saves. You supply the game. A fresh install contains **no mods**.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
@@ -18,7 +18,7 @@ DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor.
 
 **Keep using Dredmor’s launcher for classic XML mods**, including those installed through Steam Workshop. Enable them before starting the game. You can leave their files unchanged. DSE’s **Add ZIP** currently requires a DSE package containing `dse.json` and `main.lua`.
 
-A separate Lua mod can use content that Dredmor exposes through the [DSE API](docs/MODDING.md). Pocket Bookcases 3.5.4 used a separate XML mod. The [4.0 preview](docs/PLAYTEST-039.md) tests loading the recipe, item and artwork directly from the DSE package in a prepared offline profile.
+The [Content test profile](docs/PLAYTEST-039.md) loads XML tables and PNG artwork from enabled DSE folders and ZIPs before starting a separate offline copy of Dredmor. Authors can add items, recipes, spells, skills and monsters using the [content format](docs/MODDING.md#native-content-in-a-dse-package). Items, recipes and spells have been exercised in CrossOver. Skills and monsters still need live tests. Keep these packages out of normal Steam campaigns.
 
 **Steam Workshop integration is experimental. End-to-end gameplay support remains untested.**
 
@@ -47,7 +47,7 @@ Play a short quest that teaches you how to build a more complex DSE mod. Charge 
 These are independent gameplay mods I created with DSE. Both are optional and have their own installation instructions.
 
 - **[Smarter Monsters](https://github.com/mat148/DSE-Smarter-Monsters) · 1.2.0** helps pursuing monsters adjust their routes as you move, corrects directional vision and lets you choose whether monsters can randomly start peaceful.
-- **[Pocket Bookcases](https://github.com/mat148/DSE-Pocket-Bookcases) · 4.0.0-alpha.1** lets you craft, name and move 48-slot bookcases in the Pocket Dimension. This single-ZIP preview requires Conquest of the Wizardlands and the private CrossOver test setup. Keep it away from Steam campaigns.
+- **[Pocket Bookcases](https://github.com/mat148/DSE-Pocket-Bookcases) · 4.0.0-alpha.2** lets you craft, name and move 48-slot bookcases in the Pocket Dimension. This single-ZIP preview requires Conquest of the Wizardlands and the private CrossOver test setup. Keep it away from Steam campaigns.
 
 ## Documentation
 

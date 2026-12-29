@@ -12,9 +12,12 @@ import (
 )
 
 type library struct {
-	home    string
-	entries []modEntry
-	choices choices
+	preview  bool
+	launched string
+	gamePID  uint32
+	home     string
+	entries  []modEntry
+	choices  choices
 }
 
 func (l *library) mods() string     { return filepath.Join(l.home, "Mods") }

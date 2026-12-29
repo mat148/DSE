@@ -24,3 +24,5 @@ Describe the behavior change, test evidence, known limitations and rollback step
 ## Version tags
 
 Use an annotated Git tag named `v<version>` on the exact source commit for each DSE build, including prereleases such as `v0.38.0-alpha.3`. Verify the version against the source and package before pushing the tag. Keep published tags fixed. Give a changed build a new version and tag.
+
+Design every new DSE feature as a reusable capability. Keep individual mod IDs, checksums, content, UI skins, recipes and gameplay rules in the mod repository. Test new APIs with unrelated examples and verify combined use. Keep platform safeguards separate from mod behavior.

@@ -1,6 +1,6 @@
 # DSE roadmap
 
-**Current build — 0.39.0-alpha.1 · Private testing · Lua API 1**
+**Current build — 0.39.0-alpha.2 · Private testing · Lua API 1**
 
 The goal is to let mod authors add mechanics to the original Dungeons of Dredmor without needing a custom DSE build for each mod. Windows is the primary player platform. CrossOver is the day-to-day test environment on Mac.
 
@@ -10,7 +10,7 @@ The goal is to let mod authors add mechanics to the original Dungeons of Dredmor
 
 ## What works today
 
-The [0.39 Bookcases preview](docs/PLAYTEST-039.md) tests one verified package in a prepared offline profile. General package management and existing-save compatibility remain open.
+The [0.39 content preview](docs/PLAYTEST-039.md) combines multiple DSE packages in a prepared offline profile. Windows, Steam deployment, existing saves and unchanged classic imports remain open.
 
 The [Arcane Workshop](https://github.com/mat148/DSE-Arcane-Workshop) playthrough demonstrated a scripted resource, three hotbar abilities, equipment bonuses, a quest, an animated gate, a summon and saved progress in the original game under CrossOver. A separate chase confirmed three redirected steps around a gate.
 

@@ -1,0 +1,1 @@
+Design every new DSE feature as a reusable capability. Keep individual mod IDs, checksums, content, UI skins, recipes and gameplay rules in the mod repository. Test new APIs with unrelated examples and verify combined use. Keep platform safeguards separate from mod behavior.

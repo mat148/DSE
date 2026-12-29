@@ -70,7 +70,7 @@ func (c *bookCanvas) header(s string, back bool) {
 	c.art(c.shelf(48), 20, 11, 26, 34)
 	c.label(57, 36, 465, s, c.title, bookGold, 0)
 	if back {
-		c.button(542, 13, 148, 30, "All bookcases", true, false, bookDesk)
+		c.button(542, 13, 148, 30, "All containers", true, false, bookDesk)
 	}
 	c.button(703, 13, 30, 30, "X", true, false, bookClose)
 	c.fill(375, 62, 1, 321, bookDark)
@@ -85,25 +85,25 @@ func (c *bookCanvas) status(s string, ink uint32) {
 
 func (c *bookCanvas) workbench(u *bookUI) {
 	b := u.snapshot
-	c.header("Pocket Bookcases", false)
+	c.header("Portable storage", false)
 	portable := len(u.recipes) > 0 && u.recipes[0] == nativeBook
 	wood, iron := -1, -1
 	if portable {
 		wood, _ = b.ingredients(nativeBook)
-		c.label(27, 81, 318, "Place a bookcase", c.title, bookPale, 0)
+		c.label(27, 81, 318, "Place a container", c.title, bookPale, 0)
 		c.art(c.shelf(24), 38, 116, 82, 106)
 		c.label(144, 139, 202, "Smithing anvil", c.title, bookGold, 0)
 		c.label(144, 173, 202, "1 Iron Ingot", c.text, bookPale, 0)
 		c.label(144, 201, 202, "1 Hefty Stick", c.text, bookPale, 0)
 		c.line(26, 249, 323)
-		status, ink := "No Bookcase in pack or belt", uint32(bookDim)
+		status, ink := "No Container in pack or belt", uint32(bookDim)
 		if wood >= 0 {
-			status, ink = "Bookcase ready", bookMint
+			status, ink = "Container ready", bookMint
 		}
 		c.label(25, 282, 325, status, c.title, ink, -1)
 		c.label(25, 311, 325, "Placement is permanent.", c.text, bookGold, -1)
 	} else {
-		c.label(27, 81, 318, "Craft a bookcase", c.title, bookPale, 0)
+		c.label(27, 81, 318, "Craft a container", c.title, bookPale, 0)
 		c.label(27, 106, 327, "Choose one plain item for timber.", c.text, bookDim, 0)
 
 		for i, recipe := range u.recipes {
@@ -152,7 +152,7 @@ func (c *bookCanvas) workbench(u *bookUI) {
 		c.fill(402, 101, 323, 276, 0x1d1717)
 		c.edge(402, 101, 323, 276, 0x130f11, 0x6c4a33)
 		c.art(c.shelf(32), 517, 130, 93, 120)
-		c.label(413, 286, 300, "No bookcases yet", c.title, bookGold, -1)
+		c.label(413, 286, 300, "No containers yet", c.title, bookGold, -1)
 		c.label(413, 318, 300, "Each one holds 48 stacks,", c.text, bookDim, -1)
 		c.label(413, 341, 300, "the size of your backpack.", c.text, bookDim, -1)
 	} else {
@@ -168,7 +168,7 @@ func (c *bookCanvas) workbench(u *bookUI) {
 			c.fill(400, y, 326, 39, bg)
 			c.edge(400, y, 326, 39, 0x684531, 0x432f23)
 			c.art(c.shelf(n), 412, y+4, 24, 31)
-			c.label(448, y+25, 168, fmt.Sprint("Bookcase ", j+1), c.text, ink, 0)
+			c.label(448, y+25, 168, fmt.Sprint("Container ", j+1), c.text, ink, 0)
 			c.label(592, y+25, 97, fmt.Sprint(n, " / 48"), c.text, bookMint, 1)
 			c.label(694, y+25, 29, ">", c.text, bookGold, -1)
 		}
@@ -177,14 +177,14 @@ func (c *bookCanvas) workbench(u *bookUI) {
 			c.label(466, 370, 194, fmt.Sprintf("%d / %d", 1+u.list/bookListSize, 1+(len(u.order)-1)/bookListSize), c.text, bookDim, -1)
 			c.button(660, 350, 66, 29, "Next", u.list+bookListSize < len(u.order), false, bookNext)
 		} else {
-			c.label(401, 368, 325, "Click a bookcase to open it.", c.text, bookDim, -1)
+			c.label(401, 368, 325, "Click a container to open it.", c.text, bookDim, -1)
 		}
 	}
 	msg, ink := "Crafting uses both materials and takes one turn.", uint32(bookDim)
 	if portable {
-		msg = "Choose an empty adjacent tile. Placing a Bookcase takes one turn."
+		msg = "Choose an empty adjacent tile. Placing a Container takes one turn."
 		if wood < 0 {
-			msg = "Craft a Bookcase at the anvil, then bring it here."
+			msg = "Bring the storage item here."
 		} else if len(b.free) == 0 {
 			msg = "Move next to a clear floor tile."
 		}
@@ -202,7 +202,7 @@ func (c *bookCanvas) workbench(u *bookUI) {
 func (c *bookCanvas) storage(u *bookUI) {
 	b := u.snapshot
 	s := b.cases[u.focus]
-	c.header(fmt.Sprint("Bookcase ", slices.Index(u.order, u.focus)+1), true)
+	c.header(fmt.Sprint("Container ", slices.Index(u.order, u.focus)+1), true)
 	pack := 0
 	for _, it := range b.bag[beltSlots:] {
 		if it.ptr != 0 {
@@ -229,7 +229,7 @@ func (c *bookCanvas) storage(u *bookUI) {
 	if b.cases[u.focus].wood.fixture() {
 		c.label(405, 372, 150, "Permanent", c.text, bookDim, -1)
 	} else {
-		c.button(405, 347, 150, 38, "Move bookcase", len(b.free) > 0, false, bookRelocate)
+		c.button(405, 347, 150, 38, "Move container", len(b.free) > 0, false, bookRelocate)
 		c.label(567, 371, 158, "Contents move too", c.text, bookDim, 1)
 	}
 	summary, ink := "Click a stack to store or take it. Each transfer takes one turn.", uint32(bookDim)
@@ -249,7 +249,7 @@ func (c *bookCanvas) storage(u *bookUI) {
 		if hover.locked != "" {
 			summary, ink = hover.label()+"   /   "+hover.locked, 0xffb98a
 		} else if u.hot.action == bookPack && len(s.items) >= bagSlots {
-			summary = "Bookcase full. Take something out first."
+			summary = "Container full. Take something out first."
 		} else if u.hot.action == bookShelf && b.emptyPack() < 0 {
 			summary = "Backpack full. Store something first."
 		}
@@ -285,7 +285,7 @@ func (u *bookUI) frame(a *bookArt, screen image.Point, tiles []bookHit, waiting 
 				c.fill(9, 7, 175-18, h-14, 0x543627)
 			}
 			c.art(a.shelf(24), 14, 5, 22, 28)
-			c.label(43, 25, 100, "Bookcases", a.text, bookGold, 0)
+			c.label(43, 25, 100, "Containers", a.text, bookGold, 0)
 			c.label(130, 25, 32, fmt.Sprint(len(u.order)), a.small, bookMint, 1)
 		case bookCraft:
 			c.workbench(u)

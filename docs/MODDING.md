@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.39.0-alpha.1 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.39.0-alpha.2 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -300,13 +300,35 @@ Save and Continue while connected and wait for the confirmation. DSE writes a se
 
 Test a disposable run with only your package enabled, then with others. Check Activity and Open logs for failures. Reconnect after changing files. Never ship the game, save files, user logs or the Data directory with a mod.
 
-## Pocket Dimension storage
+## Native content in a DSE package
 
-With the `storage.bookcase` permission, call `dse.bookcase("Bookcase")` at load time. The isolated Bookcases preview loads content from the same DSE ZIP before startup. Standard Steam launches do not load these additions. The packaged craftDB and itemDB define the recipe and the nonstacking item. DSE recognizes a single untagged or DSE-tagged Bookcase of the expected armour class. The older two-argument recipes remain available for legacy mods when native placement is disabled. Existing wooden cases remain accessible.
+In the isolated CrossOver Content test profile, put a content directory next to dse.json and main.lua. A comment in main.lua is enough for a content-only mod. A folder or ZIP works. A ZIP may have one enclosing directory. Each enabled package contributes files at Launch game. DSE rebuilds from a clean copy in ascending mod ID order. Restart the game after changes. Standard Steam launches cannot stage these files.
 
-Only the player chooses the spot, spends ingredients and moves stacks. Lua receives no item handles or access to hidden inventory. The game saves each bookcase and its contents in the character’s Pocket Dimension. Keep this mod available for access to those items.
+| File below content/ | Root and supported records |
+| --- | --- |
+| itemDB.xml | itemDB with item |
+| craftDB.xml | craftDB with craft, output, tool and inputs |
+| spellDB.xml | spellDB with spell |
+| skillDB.xml | skillDB with skill and ability |
+| monDB.xml | monDB with monster |
 
-Each case has 48 slots and an independent window. DSE embeds the wooden shelf panel and loads the 1x Sort and close buttons from the local installation. The 320×310 window uses an 8×6 grid with 34-pixel cells. Missing or incompatible artwork falls back to drawn controls. The game artwork stays in the installation. A valid adjacent placement moves the held item directly into storage in one turn. With a different binding, use Wait to confirm. Only a click opens a case. The furniture renderer reads dungeon/bookshelf.spr from the local installation and falls back to the DSE drawing if unavailable. The companion ZIP supplies an original tall icon shared by crafting and inventory. DSE displays Storage without a rating for bookcases. In the Pocket Dimension the native tooltip uses the saved case name. The top window under the cursor owns hover. Occupied slots use the native backpack tooltip after the host verifies the item and its storage cell. The new companion uses the sleeve subtype, which has no wearable slot. DSE suppresses backpack quick-equip for bookcases. Placed cases block walking through a live movement check while DSE is active. No floor terrain changes are saved. Sort compacts one grid in alphabetical order without spending a turn or reordering native item objects. The player clicks the furniture to open the draggable grid. Transfers use the native cursor and move whole stacks. The host rechecks the hand, room, turn and destination before committing. The native item tag stores a short name and, during transport, an index into reserved Pocket Dimension cells. Slot arrangement and window position are temporary. Keep the case intact and use the same DSE version when reloading. Never nest cases.
+The mod/ subdirectory is optional for tables. Use original PNGs under items/, skills/, sprites/, dungeon/ or ui/. Use unique names and paths. Keep the entire expanded content within 2 MiB, 96 files, 1024 × 1024 per PNG. ZIPs have a separate 2 MiB and 128-entry limit. DSE checks structure and common conflicts. Dredmor interprets the records directly, outside Lua's sandbox. Trust the author and use disposable saves. Schema correctness, references and gameplay behavior still require testing. The first three tables have live evidence. Skill and monster records have parser coverage only.
+
+For example, put the following in content/spellDB.xml to register a spell in the catalog. Learning it is a separate game action.
+
+```xml
+<spellDB>
+  <spell name="Cold Spark" type="self" icon="skills/spells/radiant_aura32.png">
+    <effect type="heal" amount="2"/>
+  </spell>
+</spellDB>
+```
+
+## Portable storage
+
+Request `storage.container` and call `dse.container("Locker", "ui/locker.png", "dungeon/locker.png")` once at load time. Supply a unique nonstacking item named `Locker (Unlabeled)` with `<armour level="1" type="sleeve"/>`. The label takes 4–8 bytes to fit the native tooltip buffer. Use a 320×310 panel and 32×64 world PNG from the same package. The world sprite can also reference an installed four-frame 32×64 dungeon SPR. Pass empty strings for default artwork. The mod chooses its own item, recipe, label and artwork. One storage provider may be active at a time.
+
+Players place containers in the Pocket Dimension and move stacks through the 48-slot interface. Contents remain in the game save. The old `storage.bookcase` permission and `dse.bookcase(label)` remain for legacy API 1 scripts. New packages should use the generic API.
 
 The engine uses signed depth -2 for this room. Lua reports floor -1 because the API adds one to depth. Scripts expecting only positive dungeon floors should skip special areas. The storage interface is independent of `ui.hud` and the standard crafting menu. Test transfers in a live game.
 
