@@ -14,6 +14,14 @@ DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor.
 3. Pick a mod below. Use **Add ZIP** for its DSE package, review **Details**, then select **Enable**. Start DSE at the game’s main menu and wait for the backup check before loading a character.
 4. Save while connected. Wait for **Mod data saved**, then use **Stop DSE** and wait for disconnect before exiting.
 
+## Existing mods and Steam Workshop
+
+**Keep using Dredmor’s launcher for classic XML mods**, including those installed through Steam Workshop. Enable them before starting the game. You can leave their files unchanged. DSE’s **Add ZIP** currently requires a DSE package containing `dse.json` and `main.lua`.
+
+Once Dredmor loads a mod, Lua scripts can respond to content exposed through the [DSE API](docs/MODDING.md). For example, a script can watch `equipment.changed` for a named weapon. Pocket Bookcases uses this two-part approach today. Dredmor loads the item and crafting recipe from a separate XML mod, and DSE adds storage behavior.
+
+DSE cannot currently tell which Workshop mod supplied an item or check whether a specific Workshop mod is active in the game. Third-party Workshop compatibility remains unverified. The [0.39 roadmap](ROADMAP.md#039--mod-installation-and-compatibility) covers discovery, unchanged XML imports and dependency checks.
+
 ## Companion repositories for mod developers
 
 ### [DSE Starter](https://github.com/mat148/DSE-Starter) · 1.1.0
