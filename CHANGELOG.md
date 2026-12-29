@@ -2,11 +2,11 @@
 
 ## 0.38.0-alpha.3
 
-Fresh Windows and Mac installations start with an empty Mods folder. Trail Counter is now an optional download. Existing users who want to remove it should stop monitoring, move the trail-counter folder outside Mods and refresh. Keep any edits.
+Fresh Windows and Mac installations start with an empty Mods folder. All templates and gameplay mods are separate downloads. To remove a previously bundled example, stop monitoring, move its folder outside Mods and refresh.
 
 ## 0.38.0-alpha.2
 
-This build briefly supplied the disabled Trail Counter template. The separate Workshop 1.0.1 fixed a combination of sword, upgrade and quest bonuses that exceeded the shield limit. The upgrade now extends the ward to 20 turns.
+This build briefly supplied a disabled example mod. The separate Workshop 1.0.1 fixed a combination of sword, upgrade and quest bonuses that exceeded the shield limit. The upgrade now extends the ward to 20 turns.
 
 ## 0.38.0-alpha.1
 

@@ -14,9 +14,9 @@ DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor.
 
 ## Companion repositories for mod developers
 
-### [DSE Starter](https://github.com/mat148/DSE-Starter) · 1.0.0
+### [DSE Starter](https://github.com/mat148/DSE-Starter) · 1.1.0
 
-Use this template to create your own Lua mod. Copy the manifest and script, give your mod a unique ID, then replace the sample reward with your own behavior. The included Trail Counter example shows how to listen for movement, save progress and request a change to the game.
+Use this two-file template to create your own Lua mod. Copy the manifest and script, choose a unique ID, then check Activity for a startup message before adding your own event handlers.
 
 ### [The Arcane Workshop](https://github.com/mat148/DSE-Arcane-Workshop) · 1.0.1
 

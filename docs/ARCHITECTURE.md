@@ -16,7 +16,7 @@ DSE is a separate Windows process. The optional Mac wrapper prepares the same pl
 
 ## Follow a request
 
-Trail Counter receives player.moved, updates a mod-local counter and requests one gold every fifth move. The immediate return tells Lua whether the request was accepted. The later action.result tells the mod what happened. For a cost-bearing ability, match both the action and ability ID before spending a resource. An uncertain result needs inspection before retrying.
+When a player activates Forge Iron Sword in The Arcane Workshop, DSE checks the request and reports the result through action.result. The Workshop matches the ability ID and action, then spends three runes only after the sword is placed. If the result is uncertain, inspect the floor before retrying.
 
 ## Persistence boundary
 

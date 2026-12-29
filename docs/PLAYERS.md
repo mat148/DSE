@@ -17,7 +17,7 @@ DSE checks the exact game executable. A matching version label alone is insuffic
 
 Use the mod repository’s packaging instructions or a trusted DSE ZIP. For an editable mod, place its folder directly under Mods with dse.json and main.lua side by side. Select **Refresh** after changing files. Install each ID once. Dredmor's native XML packages go into the game's own mods folder.
 
-For a quick check, enable Trail Counter alone. Start DSE before selecting a character. Walk five times, pausing between steps. Check Activity for the recorded moves and the resulting balance. Stop monitoring before enabling another package.
+Start DSE at the main menu and wait for the backup check before loading a disposable character. Check Activity for the connection and any mod errors. Follow the installed mod’s README to verify its behavior.
 
 ## Upgrade or remove
 
