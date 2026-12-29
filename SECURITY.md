@@ -1,0 +1,17 @@
+# Security and privacy in the experimental alpha
+
+## What runs on your computer
+
+Run DSE as a regular user. The Windows launcher checks the game build, attaches a debugger and reads and writes game memory. This includes temporary breakpoints, interface drawing and gameplay changes. Review [attachment](events_windows.go), [the Lua host](script_lua.go) and [the subsystem map](docs/ARCHITECTURE.md). Stop DSE normally and wait for disconnect. An interrupted session can end the game or leave persistent save changes.
+
+Normal play uses the installed game. The separate [Content test](docs/PLAYTEST-039.md) stages files in an offline copy. Keep it away from Steam campaigns. Use trusted Lua, XML, artwork and game files. Permission prompts and parser limits cannot guarantee safety. A mod can change inventory, health, world state and saves. Disabling it may leave those changes in place.
+
+## Data and network access
+
+- Keep backups of the game save directory, DSE Data and matching mods together. Recovery archives and logs can identify characters, paths and installed content. Follow [recovery instructions](docs/PLAYERS.md#recover-a-save) before reloading after a crash or sync conflict.
+- Requested version checks send repository names and the DSE version to GitHub. The [launcher](github.go) makes anonymous requests.
+- Obtain builds from a trusted source. Windows binaries are unsigned and Mac builds are ad hoc signed. Compare against a trusted checksum or [build locally](docs/BUILD.md). Stop if a check fails. Leave platform protections enabled.
+
+## Reporting
+
+Use a private vulnerability report in the repository Security tab if available. Otherwise ask the maintainer for a private channel without describing the sensitive details publicly. Include the affected tag, platform, expected result and a minimal reproduction with synthetic data. Never post authorization codes, credentials, raw logs, save archives, memory dumps or proprietary game files. No alpha has a long-term support commitment.

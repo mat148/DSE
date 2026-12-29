@@ -1,5 +1,9 @@
 # 0.39 release notes
 
+## 0.39.1-alpha.3
+
+Mod manifests now require author and url. Added per-component GitHub tag checks with warning tooltips. Removed sign-in, repository entry, the Activity panel and session logs. Updated the font parser for [GO-2026-4962](https://pkg.go.dev/vuln/GO-2026-4962). Rebuild from this revision before distributing any packages. Lua callbacks and the save format are unchanged.
+
 ## 0.39.1-alpha.1
 
 Install or link a mod from a GitHub repository and check versions in Activity. Authors can add an optional repository field. Private sign-in uses GitHub App device authorization with a session-only token. See [setup and test coverage](docs/GITHUB.md). Automatic file replacement remains out of scope for this build.
@@ -22,7 +26,7 @@ Fresh Windows and Mac installations start with an empty Mods folder. All templat
 
 ## 0.38.0-alpha.2
 
-This build briefly supplied a disabled example mod. The separate Workshop 1.0.1 fixed a combination of sword, upgrade and quest bonuses that exceeded the shield limit. The upgrade now extends the ward to 20 turns.
+This build briefly supplied a disabled example mod. The separate Workshop 1.0.2 fixed a combination of sword, upgrade and quest bonuses that exceeded the shield limit. The upgrade now extends the ward to 20 turns.
 
 ## 0.38.0-alpha.1
 

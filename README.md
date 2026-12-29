@@ -1,24 +1,28 @@
 # Dredmor Script Extender
 
-**0.39.1-alpha.1 · Private testing**
+**0.39.1-alpha.3 · Developer preview**
 DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor. Mods can respond to combat, add spell-bar abilities and interactive objects, and keep state across saves. You supply the game. A fresh install contains **no mods**.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
 
 [Roadmap](ROADMAP.md) · [Version tags](https://github.com/mat148/DSE/tags) · [Release notes](CHANGELOG.md) · [Testing status](docs/ACCEPTANCE.md)
 
+## Before you download
+
+Review [what DSE changes and sends](SECURITY.md), [build and verify the package](docs/BUILD.md) or check [published releases](https://github.com/mat148/DSE/releases). If no matching player ZIP is listed, that version is source-only. A tag alone does not indicate a tested build. CrossOver results apply to specific tests and builds.
+
 ## Start here
 
 1. Get a trusted player build or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
 2. [Check compatibility and back up your saves](docs/PLAYERS.md). The tested game is the 32-bit Windows build of Dredmor 1.1.4. Use windowed mode at 1×.
-3. Pick a mod below. Paste its GitHub URL and choose **Add / link**, or use **Add ZIP**, review **Details**, then select **Enable**. Start DSE at the game’s main menu and wait for the backup check before loading a character.
+3. Pick a mod below, choose **Add ZIP**, review **Details** and enable it.
 4. Save while connected. Wait for **Mod data saved**, then use **Stop DSE** and wait for disconnect before exiting.
 
-## Install and track mods from GitHub
+## Version checks
 
-Enter a GitHub repository URL or `owner/repository` in the launcher. **Add / link** installs a new mod disabled or links an existing ID without replacing it. **Check updates** compares DSE and linked mods with available versions, including prereleases. See [package rules](docs/MODDING.md#github-distribution) and [private sign-in setup](docs/GITHUB.md). Updates still require manual installation.
+Install with **Add ZIP**. Select a mod to see its author. The refresh icon beside a version checks that component’s public GitHub tags on demand. Orange text and a warning triangle mean a newer version is available. Hover over the triangle for details. Updates are manual. Back up saves, DSE Data and the old package before replacing files. See [manifest requirements](docs/MODDING.md#github-distribution).
 
-The Windows launcher under CrossOver reached GitHub, handled a public non-mod archive correctly and passed simulated install, linking, private access and version checks. A real private authorization and native Windows validation are still pending.
+Native Windows validation is still pending.
 
 ## Existing mods and Steam Workshop
 
@@ -40,11 +44,11 @@ Finding a spell in the game’s catalog does not prove that a character has lear
 
 ## Companion repositories for mod developers
 
-### [DSE Starter](https://github.com/mat148/DSE-Starter) · 1.1.0
+### [DSE Starter](https://github.com/mat148/DSE-Starter) · 1.1.1
 
-Use this two-file template to create your own Lua mod. Copy the manifest and script, choose a unique ID, then check Activity for a startup message before adding your own event handlers.
+Use this two-file template to create your own Lua mod. Copy the manifest and script, choose a unique ID, then add your own event handlers.
 
-### [The Arcane Workshop](https://github.com/mat148/DSE-Arcane-Workshop) · 1.0.1
+### [The Arcane Workshop](https://github.com/mat148/DSE-Arcane-Workshop) · 1.0.2
 
 Play a short quest that teaches you how to build a more complex DSE mod. Charge runes, raise a ward, forge a sword and summon a guardian. Then follow the [code walkthrough](https://github.com/mat148/DSE-Arcane-Workshop/blob/main/WALKTHROUGH.md) to see how the HUD, hotbar abilities, interactive gate and saved quest progress work together.
 
@@ -52,8 +56,8 @@ Play a short quest that teaches you how to build a more complex DSE mod. Charge 
 
 These are independent gameplay mods I created with DSE. Both are optional and have their own installation instructions.
 
-- **[Smarter Monsters](https://github.com/mat148/DSE-Smarter-Monsters) · 1.2.0** helps pursuing monsters adjust their routes as you move, corrects directional vision and lets you choose whether monsters can randomly start peaceful.
-- **[Pocket Bookcases](https://github.com/mat148/DSE-Pocket-Bookcases) · 4.0.0-alpha.2** lets you craft, name and move 48-slot bookcases in the Pocket Dimension. This single-ZIP preview requires Conquest of the Wizardlands and the private CrossOver test setup. Keep it away from Steam campaigns.
+- **[Smarter Monsters](https://github.com/mat148/DSE-Smarter-Monsters) · 1.2.1** helps pursuing monsters adjust their routes as you move, corrects directional vision and lets you choose whether monsters can randomly start peaceful.
+- **[Pocket Bookcases](https://github.com/mat148/DSE-Pocket-Bookcases) · 4.0.0-alpha.3** lets you craft, name and move 48-slot bookcases in the Pocket Dimension. This single-ZIP preview requires Conquest of the Wizardlands and the private CrossOver test setup. Keep it away from Steam campaigns.
 
 ## Documentation
 

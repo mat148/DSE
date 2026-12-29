@@ -1,4 +1,17 @@
-# 0.38 alpha 3 acceptance
+# Release acceptance
+
+## 0.39.1 alpha 3 candidate
+
+Record a separate result for each platform and build. Preserve failures and skipped checks. Unit tests and synthetic mod previews do not exercise a running game.
+
+- [ ] On a clean Windows account and a second Mac, verify package hashes, startup, empty library, attach, stop and game exit. Verify ordinary play after detach.
+- [ ] Test anonymous checks against a tagged public mod and compare the installed version. Verify cancellation and private repository handling.
+- [ ] Test text and tooltips at 1× after updating the font decoder. Replay the developer quest alone. Test pursuit and vision separately.
+- [ ] In the isolated Wizardlands Content test, craft from the single storage ZIP, fill two cases, move and transfer stacks, save and reload. Repeat with pursuit enabled. Verify recovery and character isolation before recommending storage for campaigns.
+
+## Historical results from 0.38 alpha 3
+
+The older storage setup below used two packages. Follow [Content test](PLAYTEST-039.md) for the current single-package preview.
 
 See the [roadmap](../ROADMAP.md) for priorities and release criteria.
 

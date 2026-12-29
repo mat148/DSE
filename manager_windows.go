@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 	"syscall"
-	"time"
 	"unsafe"
 )
 
@@ -21,8 +20,6 @@ const (
 	uiImport
 	uiRefresh
 	uiFolder
-	uiLog
-	uiLogs
 	uiStart
 	uiSteam
 	uiGuide
@@ -33,10 +30,8 @@ const (
 	uiBackups
 	uiRestore
 	uiAbout
-	uiGithub
+	uiModCheck
 	uiCheck
-	uiSign
-	uiRepo
 )
 
 type latestState struct {
@@ -75,8 +70,7 @@ type manager struct {
 	lib                                         *library
 	index                                       int
 	status                                      displayState
-	lines                                       []string
-	log                                         *os.File
+	notice                                      string
 	active, stopping, closing, problem, consent bool
 	stop                                        chan struct{}
 	done                                        chan error
@@ -106,7 +100,7 @@ func (a *manager) title(id uintptr, s string) {
 	refresh(a.controls[id])
 }
 func (a *manager) layout() error {
-	list, e := a.child("LISTBOX", "Mods", 0x00200151, uiList, 23, 161, 319, 336)
+	list, e := a.child("LISTBOX", "Mods", 0x00200151, uiList, 23, 161, 319, 210)
 	if e != nil {
 		return e
 	}
@@ -116,68 +110,42 @@ func (a *manager) layout() error {
 		text       string
 		x, y, w, h int
 	}{
-		{uiGithub, "Add / link", 625, 361, 88, 31}, {uiCheck, "Check updates", 719, 361, 118, 31}, {uiSign, "Sign in", 843, 361, 72, 31},
-		{uiImport, "Add ZIP", 35, 509, 84, 35}, {uiRefresh, "Refresh", 126, 509, 82, 35}, {uiFolder, "Open folder", 215, 509, 115, 35},
-		{uiToggle, "Enable", 777, 230, 137, 36}, {uiAbout, "Details", 668, 230, 98, 36}, {uiBackups, "Backups", 482, 311, 138, 32}, {uiRestore, "Restore", 630, 311, 137, 32}, {uiPreview, "Preview mods", 686, 311, 121, 32}, {uiLogs, "Open logs", 777, 311, 137, 32},
-		{uiStart, "Start DSE", 22, 593, 153, 40}, {uiSteam, "Launch game", 186, 593, 150, 40},
-		{uiCombat, "Combat details off", 375, 593, 270, 40}, {uiDemo, "Demo source", 573, 593, 185, 40}, {uiGuide, "Player guide", 655, 593, 279, 40},
+		{uiModCheck, "Check mod version", 886, 121, 30, 30}, {uiCheck, "Check DSE version", 901, 44, 30, 30},
+		{uiImport, "Add ZIP", 35, 383, 84, 35}, {uiRefresh, "Refresh", 126, 383, 82, 35}, {uiFolder, "Open folder", 215, 383, 115, 35},
+		{uiToggle, "Enable", 777, 275, 137, 36}, {uiAbout, "Details", 668, 275, 98, 36}, {uiBackups, "Backups", 675, 380, 103, 33}, {uiRestore, "Restore", 788, 380, 126, 33}, {uiPreview, "Preview mods", 686, 380, 121, 32},
+		{uiStart, "Start DSE", 22, 467, 153, 40}, {uiSteam, "Launch game", 186, 467, 150, 40},
+		{uiCombat, "Combat details off", 375, 467, 270, 40}, {uiDemo, "Demo source", 573, 467, 185, 40}, {uiGuide, "Player guide", 655, 467, 279, 40},
 	} {
 		if e = a.button(b.id, b.text, b.x, b.y, b.w, b.h); e != nil {
 			return e
 		}
 	}
 	// Native auto-checkbox for keyboard navigation and screen readers.
-	if _, e = a.child("BUTTON", "Allow random peaceful monsters", 3, uiRandomPeace, 382, 196, 528, 26); e != nil {
+	if _, e = a.child("BUTTON", "Allow random peaceful monsters", 3, uiRandomPeace, 382, 239, 528, 26); e != nil {
 		return e
 	}
 	if e := a.githubLayout(); e != nil {
 		return e
 	}
-	log, e := a.child("EDIT", "", 0x00200844, uiLog, 381, 402, 537, 139)
-	if e != nil {
-		return e
-	}
-	send(log, 0xc5, 60000, 0)
 	a.populate(a.lib.initialMod())
-	a.addLine("Enter a GitHub repository to install or link a mod. Check updates compares versions.")
-	if n, b := a.lib.active(); b > 0 {
-		a.addLine(fmt.Sprintf("Blocked mods (%d). Select one to see why.", b))
-	} else if n == 0 {
-		a.addLine("New mods start disabled. Review permissions before enabling them.")
-	}
 	return nil
 }
-func (a *manager) addLine(text string) {
-	line := time.Now().Format("15:04:05") + "   " + shortText(text, 520)
-	a.lines = append(a.lines, line)
-	if a.log != nil {
-		fmt.Fprint(a.log, line+"\r\n")
-	}
-	if len(a.lines) > 180 {
-		a.lines = a.lines[len(a.lines)-150:]
-	}
-	w := a.controls[uiLog]
-	if w == 0 {
-		return
-	}
-	s := strings.Join(a.lines, "\r\n")
-	for len(s) > 54000 && len(a.lines) > 1 {
-		a.lines = a.lines[1:]
-		s = strings.Join(a.lines, "\r\n")
-	}
-	setTitle(w, s)
-	end := uintptr(len(syscall.StringToUTF16(s)) - 1)
-	send(w, 0xb1, end, end)
-	send(w, 0xb7, 0, 0)
+
+func (a *manager) notify(text string) {
+	a.notice = shortText(text, 520)
+	a.problem = false
+	refresh(a.win)
 }
-func (a *manager) logDir() string { return filepath.Join(a.lib.data(), "Logs") }
+
 func (a *manager) error(e error) {
 	if e == nil {
 		return
 	}
+	a.notify(e.Error())
 	a.problem = true
-	a.addLine(e.Error())
-	refresh(a.win)
+	if len(e.Error()) > 102 || strings.Contains(e.Error(), "\n") {
+		msgBox(a.win, "DSE", e.Error(), 0x30)
+	}
 }
 func (a *manager) populate(preferred string) {
 	w := a.controls[uiList]
@@ -218,7 +186,11 @@ func (a *manager) update() {
 		label = "Disable"
 	}
 	a.title(uiToggle, label)
-	enable(a.controls[uiToggle], selected && e.valid() && !a.active && a.preview == nil)
+	canEnable := a.lib.preview || len(e.pkg.content) == 0 || a.lib.choices.selected(e)
+	if !canEnable {
+		a.title(uiToggle, "Test profile only")
+	}
+	enable(a.controls[uiToggle], canEnable && selected && e.valid() && !a.active && a.preview == nil)
 	enable(a.controls[uiAbout], selected)
 	enable(a.controls[uiRestore], !a.active && a.preview == nil)
 	peace := a.controls[uiRandomPeace]
@@ -278,7 +250,7 @@ func (a *manager) importFile(name string) {
 	}
 	a.problem = false
 	a.populate(id)
-	a.addLine("Added " + id + ". Review its permissions and enable it to play.")
+	a.notify("Added " + id + ". Review its permissions and enable it to play.")
 }
 func (a *manager) details() {
 	e, ok := a.selected()
@@ -307,7 +279,7 @@ func (a *manager) details() {
 	if len(p.Drops) > 0 {
 		s += "\nItems   " + strings.Join(p.Drops, ", ")
 	}
-	if repo := a.lib.repository(p); repo != "" {
+	if repo := p.URL; repo != "" {
 		s += "\n\nGitHub   " + repo
 	}
 	if check, ok := a.git.checks[p.ID]; ok && check.installed == p.Version {
@@ -327,7 +299,7 @@ func (a *manager) click(id uintptr) {
 		a.dismissPreview()
 	}
 	switch id {
-	case uiGithub, uiCheck, uiSign:
+	case uiModCheck, uiCheck:
 		a.gitClick(id)
 	case uiRandomPeace:
 		if !a.active && a.preview == nil && current.hasPeaceChoice() {
@@ -338,9 +310,9 @@ func (a *manager) click(id uintptr) {
 				return
 			}
 			if allow {
-				a.addLine("Random peaceful starts allowed for new monsters. Other mod settings stay the same.")
+				a.notify("Random peaceful starts allowed for new monsters. Other mod settings stay the same.")
 			} else {
-				a.addLine("Random peaceful starts off for new monsters. Start DSE before generating a floor.")
+				a.notify("Random peaceful starts off for new monsters. Start DSE before generating a floor.")
 			}
 		}
 		a.update()
@@ -352,9 +324,9 @@ func (a *manager) click(id uintptr) {
 			}
 			a.populate(current.pkg.ID)
 			if a.lib.choices.selected(current) {
-				a.addLine(current.pkg.Name + " enabled. " + grantsText(current.pkg) + ".")
+				a.notify(current.pkg.Name + " enabled. " + grantsText(current.pkg) + ".")
 			} else {
-				a.addLine(current.pkg.Name + " disabled.")
+				a.notify(current.pkg.Name + " disabled.")
 			}
 		}
 	case uiImport:
@@ -372,7 +344,7 @@ func (a *manager) click(id uintptr) {
 		a.problem = false
 		a.populate(current.pkg.ID)
 		n, b := a.lib.active()
-		a.addLine(fmt.Sprintf("List refreshed. %d enabled, %d blocked.", n, b))
+		a.notify(fmt.Sprintf("List refreshed. %d enabled, %d blocked.", n, b))
 	case uiFolder:
 		a.error(openTarget(a.win, a.lib.mods()))
 	case uiGuide:
@@ -388,12 +360,6 @@ func (a *manager) click(id uintptr) {
 			return
 		}
 		a.error(openTarget(a.win, dir))
-	case uiLogs:
-		if e := os.MkdirAll(a.logDir(), 0700); e != nil {
-			a.error(e)
-			return
-		}
-		a.error(openTarget(a.win, a.logDir()))
 	case uiPreview:
 		pkgs, e := a.lib.pick()
 		a.populate(current.pkg.ID)
@@ -412,9 +378,9 @@ func (a *manager) click(id uintptr) {
 		}
 		a.update()
 		if a.lib.choices.Full {
-			a.addLine("Combat details on. Includes critical hits, mitigation and zero damage. May slow combat.")
+			a.notify("Combat details on. Includes critical hits, mitigation and zero damage. May slow combat.")
 		} else {
-			a.addLine("Combat details off. Basic damage and death events remain on.")
+			a.notify("Combat details off. Basic damage and death events remain on.")
 		}
 	case uiSteam:
 		if a.status.panels != nil {
@@ -424,27 +390,27 @@ func (a *manager) click(id uintptr) {
 			return
 		}
 		if _, e := findGame(); !errors.Is(e, errNoGame) {
-			a.addLine("Dredmor may already be open. Check the game window.")
+			a.notify("Dredmor may already be open. Check the game window.")
 			return
 		}
 		if a.lib.preview {
 			if a.active {
-				a.addLine("Stop DSE before staging content.")
+				a.notify("Stop DSE before staging content.")
 				return
 			}
 			if msgBox(a.win, "Launch offline content?", "Only use trusted mods. Dredmor loads enabled content before Lua starts. Use disposable saves in this isolated game.", 0x134) == 6 {
 				if err := launchContent(a.lib); err != nil {
 					a.error(err)
 				} else {
-					a.addLine("Offline game launched. Choose Start DSE at the main menu.")
+					a.notify("Offline game launched. Choose Start DSE at the main menu.")
 				}
 			}
 			return
 		}
 		if e := openTarget(a.win, "steam://rungameid/98800"); e != nil {
-			a.addLine("Start Dredmor from your usual shortcut. DSE will find it once connected.")
+			a.notify("Start Dredmor from your usual shortcut. DSE will find it once connected.")
 		} else {
-			a.addLine("Steam launch requested. Wait for Dredmor to open.")
+			a.notify("Steam launch requested. Wait for Dredmor to open.")
 		}
 	case uiDemo:
 		entry, _ := a.sourceMod()
@@ -480,11 +446,11 @@ func (a *manager) startPlay() {
 	if a.lib.preview {
 		pid, err := findGame()
 		if err != nil || pid != a.lib.gamePID || id != a.lib.launched {
-			a.addLine("Use Launch game with the current content selection before Start DSE.")
+			a.notify("Use Launch game with the current content selection before Start DSE.")
 			return
 		}
 	} else if len(files) > 0 {
-		a.addLine("Native content requires the isolated Content test profile. Disable content mods for Steam.")
+		a.notify("Native content requires the isolated Content test profile. Disable content mods for Steam.")
 		return
 	}
 	root, e := documentsDir()
@@ -507,29 +473,13 @@ func (a *manager) startPlay() {
 		}
 		a.consent = true
 	}
-	if err := os.MkdirAll(a.logDir(), 0700); err != nil {
-		a.error(err)
-		return
-	}
-	a.log, e = os.CreateTemp(a.logDir(), time.Now().Format("DSE-20060102-150405-")+"*.txt")
-	if e != nil {
-		a.error(e)
-		return
-	}
 	a.stop = make(chan struct{})
 	a.done = make(chan error, 1)
 
 	a.updates = &latestState{}
 	a.active = true
 	a.problem = false
-	mode := "core"
-	if a.lib.choices.Full {
-		mode = "detailed"
-	}
-	a.addLine(fmt.Sprintf("DSE %s   /   %d enabled   /   %s combat", alphaVersion, len(pkgs), mode))
-	for _, pkg := range pkgs {
-		fmt.Fprintf(a.log, "Mod %s %s (%s)    SHA-256 %s\r\n", pkg.ID, pkg.Version, grantsText(pkg), pkg.digest)
-	}
+	a.notice = ""
 	a.update()
 	opt := playOptions{previewPID: a.lib.gamePID, pkgs: pkgs, store: store, stop: a.stop, full: a.lib.choices.Full, out: playOutput{a.updates.note, a.updates.show}}
 	done := a.done
@@ -542,7 +492,7 @@ func (a *manager) stopPlay() {
 	a.stopping = true
 	a.hidePanel()
 	close(a.stop)
-	a.addLine("Stopping. Keep DSE open until it disconnects.")
+	a.notify("Stopping. Keep DSE open until it disconnects.")
 	a.update()
 }
 func (a *manager) poll() {
@@ -553,12 +503,6 @@ func (a *manager) poll() {
 		case sample := <-a.preview:
 			a.preview = nil
 			a.sample = sample
-			for _, s := range sample.lines {
-				a.addLine("Preview   " + s)
-			}
-			if sample.view != nil {
-				a.addLine("Preview   Click a power or button. Requests appear here.")
-			}
 			a.update()
 		default:
 		}
@@ -573,7 +517,9 @@ func (a *manager) poll() {
 			a.update()
 		}
 		for _, s := range notes {
-			a.addLine(s)
+			if strings.HasPrefix(s, "Mod data saved for ") || strings.HasPrefix(s, "Checking existing saves") || strings.HasPrefix(s, "Verified save backup") || strings.HasPrefix(s, "No existing save") || strings.HasPrefix(s, "No matching checkpoint") || strings.HasPrefix(s, "Waiting for the next character") || strings.HasPrefix(s, "Connected to ") || strings.HasPrefix(s, "Character defeated") || strings.HasPrefix(s, "Dredmor closed") || strings.HasPrefix(s, "Stopped.") {
+				a.notify(s)
+			}
 		}
 	}
 	pull()
@@ -584,10 +530,8 @@ func (a *manager) poll() {
 			a.closing = false // Keep the error visible even on window close.
 			a.error(e)
 		} else if a.status.character == "" {
-			a.addLine("Stopped.")
+			a.notify("Stopped.")
 		}
-		a.log.Close()
-		a.log = nil
 		a.active = false
 		a.stopping = false
 		a.status = displayState{}
@@ -620,7 +564,7 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 			return 1
 		}
 	case 0x2b:
-		if l != 0 && w >= uiList && w <= uiSign {
+		if l != 0 && w >= uiList && w <= uiCheck {
 			var item drawItem
 			kernel.NewProc("RtlMoveMemory").Call(uintptr(unsafe.Pointer(&item)), l, unsafe.Sizeof(item))
 			a.draw(item)
@@ -633,12 +577,15 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 	case 0x111:
 		id, event := w&0xffff, w>>16
 		if id == uiList && (event == 1 || event == 2) {
+			if !a.active && !a.problem {
+				a.notice = ""
+			}
 			a.index = int(int32(send(a.controls[uiList], 0x188, 0, 0)))
 			a.update()
 			if event == 2 {
 				a.click(uiToggle)
 			}
-		} else if event == 0 && id > uiList && id <= uiSign {
+		} else if event == 0 && id > uiList && id <= uiCheck {
 			a.click(id)
 		}
 		return 0
@@ -647,11 +594,11 @@ func (a *manager) proc(hwnd, code, w, l uintptr) uintptr {
 		query := shell.NewProc("DragQueryFileW")
 		n, _, _ := query.Call(w, ^uintptr(0), 0, 0)
 		if a.active {
-			a.addLine("Stop DSE before adding mods.")
+			a.notify("Stop DSE before adding mods.")
 			return 0
 		}
 		if n > 32 {
-			a.addLine("Drop up to 32 ZIPs together.")
+			a.notify("Drop up to 32 ZIPs together.")
 			return 0
 		}
 		for i := uintptr(0); i < n; i++ {
@@ -761,7 +708,7 @@ func (a *manager) restoreSave() error {
 	if previous != "" {
 		message += " Previous slot: " + previous
 	}
-	a.addLine(message)
+	a.notify(message)
 	msgBox(a.win, "Save restored", message, 0x40)
 	return nil
 }

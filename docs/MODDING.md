@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.39.1-alpha.1 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.39.1-alpha.3 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -13,17 +13,17 @@ Each detected character change or game restart creates new Lua runtimes. Queued 
 
 ## GitHub distribution
 
-To let players check versions after a manual installation, include the optional field `"repository": "https://github.com/owner/project"` in dse.json. A player can also use **Add / link** to associate the repository with an existing mod ID. A locally confirmed source takes priority. Use one stable ID and one mod per repository.
+Every dse.json requires `author` (public display name, up to 72 characters) and `url` (the full HTTPS GitHub repository URL). Replace the example values before distributing a mod. Keep one mod per repository. Older manifests must add both fields.
 
-Version your manifest with semantic versions such as `1.2.0` or `1.2.0-alpha.10`. Match the tag to the manifest, optionally prefixing the tag with `v`. DSE compares the first 100 releases and first 100 tags, includes prereleases, skips draft releases and picks the highest semantic version. Tags remain visible independently of release drafts. Version checks compare version numbers and cannot detect changes published under the same version.
+Version your manifest with semantic versions such as `1.2.1` or `1.2.1-alpha.10`. Match the tag to the manifest, optionally prefixing the tag with `v`. DSE compares up to 100 tags, includes prereleases and picks the highest semantic version. Tags remain visible independently of release drafts. Version checks compare version numbers and cannot detect changes published under the same version.
 
-For installation, attach one DSE ZIP to the release. DSE checks its reported size and SHA-256 digest when supplied. If the chosen version has no ZIP, DSE downloads the source archive at its tag. Repositories without version tags use the default branch, including for version checks. For either archive path put dse.json and main.lua at the root or in one enclosing folder. Keep the download under 2 MiB with at most 128 entries. Source archives containing large art sources or extra manifests may need a packaged release. A URL declared inside the package must agree with the install source.
+Put dse.json and main.lua at the ZIP root or inside one enclosing folder. Distribute the ZIP independently.
 
-The package uses the existing DSE validator and starts disabled. Review changes to native content carefully. Steam Workshop files and existing installations are left in place. Network access belongs to the launcher only. Lua cannot access GitHub credentials. See START HERE for private repository setup.
+The package uses the existing DSE validator and starts disabled. Review changes to native content carefully. Steam Workshop files and existing installations are left in place. Network access belongs to the launcher only. Use Add ZIP for private packages.
 
 ## Make a mod
 
-Create `Mods/dse-starter` and put these two UTF-8 files inside it. Refresh DSE, enable **DSE Starter** and start monitoring at the main menu. Load a disposable character. Activity should show **DSE Starter loaded.** This checks that DSE can load your manifest, run Lua and receive a session event without changing the game.
+Create `Mods/dse-starter` and put these two UTF-8 files inside it. Refresh DSE, enable **DSE Starter** and start monitoring at the main menu. Load a disposable character. The starter runs silently. Add a visible effect to verify your event handler.
 
 **dse.json**
 
@@ -32,7 +32,9 @@ Create `Mods/dse-starter` and put these two UTF-8 files inside it. Refresh DSE, 
   "api": 1,
   "id": "dse-starter",
   "name": "DSE Starter",
-  "version": "1.1.0",
+  "version": "1.1.1",
+  "author": "mat148",
+  "url": "https://github.com/mat148/DSE-Starter",
   "description": "A starting point for your own Lua mod. Logs a message when a character connects.",
   "permissions": []
 }
@@ -48,7 +50,7 @@ end)
 
 To start from an example, copy its folder or extract its ZIP. Give the copy a new ID and name, then move the folder into Mods. DSE blocks every copy of a duplicate ID. Names, permissions, versions, artwork and code changes affect approval. Review the package and re-enable it. Reconnect for edits to take effect.
 
-The ID starts with a lower-case letter and uses up to 48 lower-case letters, digits, underscores or hyphens. Name and version are required. Author, description, permissions, self_spells, target_spells, tile_spells, pngs and drops are optional. Keep the manifest under 16 KiB, Lua under 64 KiB and the ZIP under 2 MiB with at most 128 entries. DSE loads only dse.json, main.lua and declared PNGs. DSE reads ZIPs in memory. XML game mods still use Dredmor's launcher.
+The ID starts with a lower-case letter and uses up to 48 lower-case letters, digits, underscores or hyphens. Name, version, author and url are required. Description, permissions, self_spells, target_spells, tile_spells, pngs and drops are optional. Keep the manifest under 16 KiB, Lua under 64 KiB and the ZIP under 2 MiB with at most 128 entries. DSE loads only dse.json, main.lua and declared PNGs. DSE reads ZIPs in memory. XML game mods still use Dredmor's launcher.
 
 ## Mod lifecycle
 
@@ -77,7 +79,7 @@ Each call gives a copy of the latest stable observation. Event values describe t
 | `dse.can_drop(name)` | Whether the declared item and the native item effect are available |
 | `dse.can_cast_at(name, id)` | Whether a declared direct or missile spell and a nearby actor are eligible |
 | `dse.can_cast_tile(name, x, y)` | Whether a declared floor spell and the adjacent destination are eligible |
-| `dse.log(text)` | Write to Activity and the local session log. Up to six messages of 512 bytes per event, shortened for display. |
+| `dse.log(text)` | Accepted for compatibility. The launcher does not display or save mod log messages. |
 
 Actor fields include id, name, display, x, y, hp, max_hp, dead, shopkeeper and optional owner. A confirmed player companion has owner equal to "player". Unconfirmed ownership stays nil. IDs are local to the current observation session. Re-resolve after changing floors or a gap. Never store an actor ID as a permanent identity. Tiles use engine coordinates. Floor, player level, arrays and slot numbers start at one. Clock can reset on reload.
 
@@ -128,7 +130,7 @@ The game renders the icons and tooltips. Selection by number or mouse is free. A
 
 While connected, hover over a spell slot and click its gold plus. The **Mod skills** column beside the learned skills lists assigned abilities with their current page and key. Click a name to move it into the chosen slot. An occupied slot trades places with the ability. This also moves a learned spell if it occupied the destination. Normal game saves can retain changes to learned spell positions. DSE assignments last for the current connection. A disabled ability can be moved but still requires its usual resources to cast. The column needs a supported display, space to the left and an open native picker.
 
-DSE borrows empty spell slots on the three nine-key pages, preferring visible positions from the current page onward. Activity reports assignments and any shortage. A newly learned spell takes priority. The temporary entries are removed for game serialization and on clean disconnect. Recreate them on every connection. The assignments are temporary, and the game keeps its own learned skill list. Live abilities do not require a companion panel.
+DSE borrows empty spell slots on the three nine-key pages, preferring visible positions from the current page onward. A newly learned spell takes priority. The temporary entries are removed for game serialization and on clean disconnect. Recreate them on every connection. The assignments are temporary, and the game keeps its own learned skill list. Live abilities do not require a companion panel.
 
 ## Build an in-game HUD
 
@@ -308,7 +310,7 @@ Save and Continue while connected and wait for the confirmation. DSE writes a se
 
 ## Test before sharing
 
-Test a disposable run with only your package enabled, then with others. Check Activity and Open logs for failures. Reconnect after changing files. Never ship the game, save files, user logs or the Data directory with a mod.
+Test a disposable run with only your package enabled, then with others. Reconnect after changing files. Never ship the game, save files, user logs or the Data directory with a mod.
 
 ## Native content in a DSE package
 

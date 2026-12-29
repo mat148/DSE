@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.39.1-alpha.1
+DREDMOR SCRIPT EXTENDER    0.39.1-alpha.3
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -22,55 +22,33 @@ Check that every required mod is present before loading an old character.
 
 GITHUB MODS AND VERSION CHECKS
 
-Paste a repository URL or owner/repository in the GitHub field and
-choose Add / link. Public projects work without signing in. DSE offers
-a disabled installation for new IDs. For an installed ID, confirm the
-source to track versions while keeping your current files. Inspect
-Details before enabling a download. Only trust sources you recognize.
-
-Check updates contacts GitHub for DSE and linked mods on demand.
-Activity shows installed and available versions, including prereleases.
+Use Add ZIP to install mods. Each package needs author and url fields.
+The refresh icon beside each version checks that repository for new tags.
+Orange text and a warning triangle indicate an update. Hover for details.
 An arrow indicates an available update. Check Details for a mod's source.
 A missing source or inaccessible repository means the version is unknown.
 This build checks versions only. To upgrade, follow the backup and manual
 replacement instructions above. Keep the previous package with its saves.
 
-PRIVATE GITHUB ACCESS
-
-Public mods and local ZIP files need no sign-in. DSE includes the GitHub
-App client ID. Players and mod authors do not need to register an app.
-For private downloads the owner must install the shared app on selected
-repositories and grant each tester read access. The app maintainer must
-enable Any account before sharing the app across accounts.
-
-1. Choose Sign in. Never paste a token, key or client secret.
-2. Confirm the code in the browser at https://github.com/login/device
-   and check the app and requested permissions. DSE shows the code in
-   the GitHub field while waiting. Choose Cancel to stop waiting.
-3. After approval use Add / link or Check updates. DSE stores the public
-   client ID in this profile. Authorization stays in memory until sign-out,
-   expiry or exit. Sign in again when needed. To switch apps, sign out,
-   paste the new public client ID in the GitHub field and choose Sign in.
-
-If a private repository is unavailable, check that both your account
-and the installed GitHub App have access. Sign out clears the local
-session. Revoke access separately in your GitHub account if needed.
+For private packages, download the ZIP in your browser and choose Add ZIP.
 
 PLAYING WITH MODS
 
 DSE starts with an empty Mods folder. All examples are optional downloads.
 
-1. Use Add ZIP or Add / link. Check Details and click Enable.
+1. Use Add ZIP. Check Details and click Enable.
    To update, move the previous copy out of Mods and Refresh before
    adding the new ZIP. Review changed packages and enable them again.
-2. For native content use Content test in the prepared CrossOver profile.
+2. DSE.app opens the Steam manager directly. For a prepared offline
+   content test only, run this command in Terminal on Mac.
+   open ~/Applications/DSE.app --args --content-preview
    Enable trusted packages and click Launch game before Start DSE.
    Use disposable saves only. Keep the same content for existing saves.
 3. Start Dredmor in windowed mode at 1x. Choose Start DSE at the main
    menu. Wait for backup checks and any monster rules before playing.
 4. Save while connected. Wait for Mod data saved. Choose Stop DSE and
    wait for the disconnect confirmation before closing the manager.
-   If DSE reports a problem, keep your backup and check Activity.
+   If DSE reports a problem, keep your backup and read the status message.
 
 CLOUD CONFLICTS AND OLDER SAVES
 
@@ -85,7 +63,7 @@ together. Later pickups and transfers are absent from that version.
 Keep the newer recovery ZIP. Never move individual level files or copy
 newer mod data into an older save.
 
-DSE compares local slots with recent recovery archives. Activity notes
+DSE compares local slots with recent recovery archives. Check for
 an earlier match or unfamiliar data. If DSE reports a mixed slot or a
 missing or different checkpoint, close the game without saving. Use
 Restore with the complete ZIP for the intended slot and character.
@@ -116,7 +94,7 @@ If you need the old Lua data, use the matching DSE recovery ZIP with the
 game closed. Recovery rolls back the whole save to that point. Never
 restore a different character's archive just because its name matches.
 
-Activity shows permadeath and a short character ID. The ID lasts across
+The character ID lasts across
 saves once DSE confirms a checkpoint. An unsaved ID can change on reconnect.
 DSE leaves permadeath deletion to the game and keeps manual backups.
 
@@ -129,7 +107,7 @@ its saved position. Moving a grey power does not recharge it.
 
 BACKUPS AND RECOVERY
 
-Choose Backups beside Activity to open Data/Backups in the manager folder.
+Choose Backups under Save recovery to open Data/Backups in the manager folder.
 Before monitoring a game, DSE copies the local .dredmorsave folders and
 Data/Saves checkpoints to a ZIP, verifies the files, and checks the sources
 again. Wait for the backup before loading or starting a game. If it fails,
@@ -156,7 +134,7 @@ Ignore .partial files. They were never published as complete ZIPs.
 
 1. Close Dredmor and stop DSE monitoring. Keep the manager open.
    Pause Steam Cloud sync. Make a separate copy of your current saves.
-2. Choose Restore beside Activity. Open the correct save slot folder.
+2. Choose Restore under Save recovery. Open the correct save slot folder.
    Pick a complete ZIP from before the problem. Times are UTC. Only use
    your own DSE recovery ZIPs in their original folders.
 3. Confirm the slot and date. This rolls back the entire slot, including
@@ -195,10 +173,9 @@ DSE stores separate checkpoints under its own folder. It reads game saves
 to identify matching files and never writes into them. Saving with DSE
 stopped may create a game state with no matching mod checkpoint.
 
-Open logs shows local session reports. They can contain character names
-and mod messages. Review them before sharing. For a problem, note your
+For a problem, note your
 Windows version, enabled mods, exact steps, what you expected and what
-happened. The matching log is useful. No automatic uploads take place.
+happened. No automatic uploads take place.
 
 The tested target is the original 32-bit Windows executable, including on
 64-bit Windows. Only one exact game build is accepted. If a build is

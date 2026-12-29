@@ -66,7 +66,7 @@ func parseMod(file string, metadata, source []byte) (modPackage, error) {
 			return p, errors.New("invalid or duplicate manifest field")
 		}
 		switch k {
-		case "api", "id", "name", "version", "description", "author", "permissions", "self_spells", "target_spells", "tile_spells", "drops", "pngs", "repository":
+		case "api", "id", "name", "version", "description", "author", "permissions", "self_spells", "target_spells", "tile_spells", "drops", "pngs", "url":
 		default:
 			return p, fmt.Errorf("unknown manifest field %q", shortText(k, 60))
 		}
@@ -82,17 +82,16 @@ func parseMod(file string, metadata, source []byte) (modPackage, error) {
 	if err := decodeOne(metadata, &p.manifest); err != nil {
 		return p, fmt.Errorf("dse.json: %w", err)
 	}
-	if p.Repository != "" {
-		repo, e := githubRepo(p.Repository)
-		if e != nil {
-			return p, e
-		}
-		p.Repository = repo
+	if !plain(p.Author, 72) || !strings.HasPrefix(p.URL, "https://github.com/") {
+		return p, errors.New("dse.json requires author and url (https://github.com/owner/repository)")
+	}
+	if _, e := githubRepo(p.URL); e != nil {
+		return p, e
 	}
 	if p.API != modAPI {
 		return p, fmt.Errorf("requires API %d, this build supports %d", p.API, modAPI)
 	}
-	if !modID.MatchString(p.ID) || !plain(p.Name, 72) || !plain(p.Version, 36) || p.Description != "" && !plain(p.Description, 384) || p.Author != "" && !plain(p.Author, 72) {
+	if !modID.MatchString(p.ID) || !plain(p.Name, 72) || !plain(p.Version, 36) || p.Description != "" && !plain(p.Description, 384) {
 		return p, errors.New("check the mod ID, name, version, author and description")
 	}
 	known := map[string]bool{objectGrant: true, containerPermission: true, bookPermission: true, "monster.pursuit": true, visionPermission: true, peacePermission: true, "ui.hud": true, "ui.panel": true, "ui.hotbar": true}

@@ -18,7 +18,7 @@ Check the output in PowerShell using the following commands.
 
 ```powershell
 Set-Location dist
-$file = "DSE-0.39.1-alpha.1-win-x86.zip"
+$file = "DSE-0.39.1-alpha.3-win-x86.zip"
 $expected = (Get-Content "$file.sha256" -Raw).Split(" ")[0]
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
 ```
@@ -35,10 +35,25 @@ stage=$(mktemp -d)
 sh packaging/build-mac.sh "$stage"
 "$stage/DSE.app/Contents/MacOS/DSE" --check-install
 codesign --verify --deep --strict "$stage/DSE.app"
-(cd dist && shasum -a 256 -c DSE-0.39.1-alpha.1-Mac-CrossOver.zip.sha256)
+(cd dist && shasum -a 256 -c DSE-0.39.1-alpha.3-Mac-CrossOver.zip.sha256)
 ```
 
 The wrapper embeds the verified Windows package. The isolated install check exercises a temporary directory. Normal launch manages the core under Application Support and leaves user mods and data alone. The Mac ZIP is architecture-specific. Record the build architecture when sharing with testers.
+
+## Compare independent builds
+
+Use a fresh checkout of the exact release commit. Record the commit, Go patch version and host architecture. Run the builder twice from separate clean directories with the same toolchain. Compare the ZIP hashes and inspect the file lists. Check the published checksum separately. The Mac ZIP contains an ad hoc signature and packaging metadata, so compare the embedded DSE.exe and guides against the Windows ZIP as well.
+
+```sh
+git rev-parse HEAD
+go version
+go mod verify
+go test ./...
+GOOS=windows GOARCH=386 go vet -tags 'events alpha' ./...
+GOOS=windows GOARCH=386 govulncheck -tags 'events alpha' ./...
+```
+
+The last step requires the Go vulnerability scanner. Record its version and database date.
 
 ## Validate
 

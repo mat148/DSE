@@ -95,7 +95,7 @@ func TestContentPackage(t *testing.T) {
 	if e := os.MkdirAll(d+"/test/content", 0700); e != nil {
 		t.Fatal(e)
 	}
-	files := map[string]string{"dse.json": `{"api":1,"id":"token","name":"Token","version":"1.0","permissions":[]}`, "main.lua": "-- data only", "content/itemDB.xml": `<itemDB><item name="Sample"/></itemDB>`}
+	files := map[string]string{"dse.json": `{"api":1,"id":"token","author":"Example","url":"https://github.com/example/token","name":"Token","version":"1.0","permissions":[]}`, "main.lua": "-- data only", "content/itemDB.xml": `<itemDB><item name="Sample"/></itemDB>`}
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)
 	for f, s := range files {

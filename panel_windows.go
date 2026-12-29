@@ -30,7 +30,7 @@ func (a *manager) startPreview(pkgs []modPackage, press *panelClick) {
 	done := a.preview
 	a.update()
 	if press == nil {
-		a.addLine("Preview only. Loading enabled mods with sample data.")
+		a.notify("Preview only. Loading enabled mods with sample data.")
 	}
 	history := a.sample.history
 	go func() { done <- continuePreview(pkgs, history, press) }()
@@ -185,7 +185,7 @@ func (a *manager) placePanel(front uintptr) {
 	if h.win == 0 {
 		if err := a.createPanel(); err != nil {
 			h.failed = true
-			a.addLine("Could not display mod panels. " + err.Error())
+			a.notify("Could not display mod panels. " + err.Error())
 			return
 		}
 	}

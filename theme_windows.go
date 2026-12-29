@@ -123,13 +123,12 @@ func (a *manager) paint(dc uintptr) {
 		status = "Choose a mod"
 	}
 	a.label(dc, status, 505, 16, 425, 27, 18, 600, color, right)
-	sub := "Use a disposable character for this alpha"
+	a.drawVersion(dc, "", alphaVersion, 754, 44, mint)
 	if a.active && a.status.stats != "" {
-		sub = a.status.stats
+		a.label(dc, a.status.stats, 360, 45, 348, 25, 13, 400, white, right)
 	}
-	a.label(dc, sub, 427, 45, 503, 25, 14, 400, 0xe0e7eb, right)
-	a.panel(dc, 22, 106, 321, 450)
-	a.label(dc, "Mods", 40, 115, 159, 40, 21, 700, ink, middle)
+	a.panel(dc, 22, 106, 321, 324)
+	a.label(dc, "My Mods", 40, 115, 159, 40, 21, 700, ink, middle)
 	count := fmt.Sprintf("%d enabled", n)
 	if b > 0 {
 		count += fmt.Sprintf("  /  %d blocked", b)
@@ -137,10 +136,10 @@ func (a *manager) paint(dc uintptr) {
 	a.label(dc, count, 145, 116, 177, 40, 14, 600, slate, right)
 	a.box(dc, 23, 160, 319, 1, ruleColor)
 	if len(a.lib.entries) == 0 {
-		a.label(dc, "Add a ZIP or enter a GitHub repository below Activity.", 43, 184, 264, 100, 16, 400, slate, wrap)
+		a.label(dc, "Choose Add ZIP to install a mod.", 43, 184, 264, 100, 16, 400, slate, wrap)
 	}
-	a.box(dc, 23, 498, 319, 1, ruleColor)
-	a.panel(dc, 362, 106, 572, 180)
+	a.box(dc, 23, 372, 319, 1, ruleColor)
+	a.panel(dc, 362, 106, 572, 240)
 	if entry, ok := a.selected(); ok {
 		p := entry.pkg
 		title, version, desc, perms := p.Name, "v"+p.Version, p.Description, grantsText(p)
@@ -156,24 +155,29 @@ func (a *manager) paint(dc uintptr) {
 			desc = entry.problem
 			perms = "Check the mod files and refresh."
 		}
-		if a.lib.review(a.index) {
+		if !a.lib.preview && len(p.content) > 0 && entry.valid() {
+			perms = "Requires the Content test profile."
+		} else if a.lib.review(a.index) {
 			perms = "Changed since approval. Review before enabling."
 		}
-		a.label(dc, title, 382, 118, 396, 34, 22, 700, ink, middle)
-		a.label(dc, version, 778, 119, 136, 32, 14, 600, slate, right)
-		descHeight := 64
-		if entry.hasPeaceChoice() {
-			descHeight = 37
+		a.label(dc, title, 382, 118, 309, 34, 22, 700, ink, middle)
+		if entry.valid() {
+			a.drawVersion(dc, p.ID, p.Version, 738, 121, slate)
+			a.label(dc, "By "+p.Author, 382, 151, 528, 24, 14, 600, pine, middle)
+		} else {
+			a.label(dc, version, 730, 119, 180, 32, 14, 600, ruby, right)
 		}
-		a.label(dc, desc, 382, 159, 528, descHeight, 16, 400, slate, wrap)
-		a.label(dc, perms, 382, 224, 274, 59, 14, 600, pine, wrap)
+		descHeight := 84
+		if entry.hasPeaceChoice() {
+			descHeight = 54
+		}
+		a.label(dc, desc, 382, 183, 528, descHeight, 16, 400, slate, wrap)
+		a.label(dc, perms, 382, 268, 274, 59, 14, 600, pine, wrap)
 	} else {
 		a.label(dc, "Select a mod to see its details.", 382, 121, 504, 46, 19, 600, slate, middle)
 	}
-	a.panel(dc, 362, 302, 572, 254)
-	a.label(dc, "Activity", 382, 310, 97, 38, 19, 700, ink, middle)
-	a.box(dc, 363, 352, 570, 1, ruleColor)
-	a.label(dc, "GitHub", 381, 361, 60, 31, 15, 600, ink, middle)
+	a.panel(dc, 362, 362, 572, 68)
+	a.label(dc, "Save recovery", 382, 380, 274, 33, 16, 600, ink, middle)
 	info := "Start DSE, then launch Dredmor or load a test character."
 	if e, ok := a.selected(); ok && e.hasPeaceChoice() && a.lib.choices.selected(e) {
 		info = "Start DSE before creating a character. Existing monsters keep their disposition."
@@ -182,7 +186,7 @@ func (a *manager) paint(dc uintptr) {
 		info = "Enable a mod to start a game session."
 	}
 	if len(a.lib.entries) == 0 {
-		info = "Use Add ZIP or GitHub to install your first mod. Review permissions before enabling it."
+		info = "Use Add ZIP to install your first mod. Review permissions before enabling it."
 	}
 	if a.active {
 		info = "Keep DSE open during play. Stop before changing mods."
@@ -190,7 +194,17 @@ func (a *manager) paint(dc uintptr) {
 	if s := a.git.checks[""]; s.summary == "Update available" && !a.active {
 		info = "DSE " + s.available + " available on GitHub. Installed " + alphaVersion + "."
 	}
-	a.label(dc, info, 23, 563, 908, 26, 15, 500, slate, middle)
+	if e, ok := a.selected(); ok && !a.lib.preview && len(e.pkg.content) > 0 && !a.active {
+		info = "This mod requires the isolated content test profile. It cannot run in a Steam campaign."
+	}
+	tone := slate
+	if a.notice != "" {
+		info = a.notice
+	}
+	if a.problem {
+		tone = ruby
+	}
+	a.label(dc, info, 23, 432, 908, 33, 15, 500, tone, middle)
 }
 func shrink(r winRect, n int32) winRect {
 	return winRect{r.Left + n, r.Top + n, r.Right - n, r.Bottom - n}
@@ -222,6 +236,8 @@ func (a *manager) draw(item drawItem) {
 		if !entry.valid() {
 			badge, bc, tc, label = "Error", lightRuby, ruby, entry.file
 			fg = ruby
+		} else if !a.lib.preview && len(entry.pkg.content) > 0 && !a.lib.choices.selected(entry) {
+			badge, bc, tc = "Test", 0xffefcc, 0x795322
 		} else if a.lib.review(int(item.Index)) {
 			badge, bc, tc = "Review", 0xffefcc, 0x795322
 		}
@@ -250,7 +266,16 @@ func (a *manager) draw(item drawItem) {
 		}
 		a.fill(dc, rc, edge)
 		a.fill(dc, shrink(rc, max(1, a.px(1))), bg)
-		a.write(dc, label, rc, 15, 600, fg, center)
+		if item.ID == uiCheck || item.ID == uiModCheck {
+			if a.git.result != nil && a.git.pending == uintptr(item.ID) {
+				label = "×"
+			} else {
+				label = "↻"
+			}
+			a.write(dc, label, rc, 23, 600, fg, center)
+		} else {
+			a.write(dc, label, rc, 15, 600, fg, center)
+		}
 	}
 	if item.State&0x10 != 0 {
 		focus := shrink(rc, a.px(4))
@@ -260,7 +285,22 @@ func (a *manager) draw(item drawItem) {
 
 func platformLabel() string {
 	if slices.Contains(os.Args, "--crossover") || os.Getenv("CX_BOTTLE") != "" {
-		return "0.39.1   /   MAC  ·  CROSSOVER   /   ALPHA 1"
+		return "MAC  ·  CROSSOVER"
 	}
-	return "0.39.1   /   WINDOWS ALPHA 1"
+	return "WINDOWS"
+}
+
+func (a *manager) drawVersion(dc uintptr, id, version string, x, y, color int) {
+	if a.git.warning(id, version) != "" {
+		color = 0xc55300
+		if id == "" {
+			color = 0xffaa53
+		}
+		for i := 0; i < 16; i++ {
+			a.box(dc, x+11-i/2, y+7+i, 2+i, 1, color)
+		}
+		a.box(dc, x+11, y+12, 2, 5, white)
+		a.box(dc, x+11, y+19, 2, 2, white)
+	}
+	a.label(dc, "v"+version, x+24, y, 115, 30, 15, 600, color, right)
 }

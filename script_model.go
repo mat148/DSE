@@ -7,18 +7,19 @@ import (
 	"sort"
 )
 
-const alphaVersion = "0.39.1-alpha.1"
+const alphaVersion = "0.39.1-alpha.3"
 const modAPI = 1
 
 type manifest struct {
-	Repository   string   `json:"repository,omitempty"`
+	URL string `json:"url"`
+
 	PNGs         []string `json:"pngs,omitempty"`
 	API          int      `json:"api"`
 	ID           string   `json:"id"`
 	Name         string   `json:"name"`
 	Version      string   `json:"version"`
 	Description  string   `json:"description,omitempty"`
-	Author       string   `json:"author,omitempty"`
+	Author       string   `json:"author"`
 	Permissions  []string `json:"permissions,omitempty"`
 	TileSpells   []string `json:"tile_spells,omitempty"`
 	TargetSpells []string `json:"target_spells,omitempty"`
