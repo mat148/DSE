@@ -1,0 +1,170 @@
+DREDMOR SCRIPT EXTENDER    0.38.0-alpha.1
+Windows and CrossOver playtest    |    Original Dungeons of Dredmor
+
+Use a disposable, non-permadeath character. Keep backups of saves you care
+about. This unsigned alpha temporarily attaches a debugger to the game.
+A crash or forced close can end Dredmor and lose unsaved progress. Gameplay
+changes can persist in your saves. Use only mods from people you trust.
+
+INSTALL AND UPDATE
+
+Windows users should extract the full ZIP to a writable directory.
+Run DSE.exe. On Mac, use DSE.app with CrossOver in ~/Applications
+and the Windows game installed in the Steam bottle. The Mac app uses
+~/Library/Application Support/DSE/Current for the runtime and data.
+The app is ad hoc signed and has no Apple notarization.
+
+Close DSE and Dredmor before updating. Back up your game saves, Mods
+and Data together. For a fresh Windows directory, copy your Data and
+selected Mods into it. Keep one active copy. Use Open folder to inspect
+your installed packages. Fresh installations have no mods enabled.
+Check that every required mod is present before loading an old character.
+
+1. Use Add ZIP for a trusted DSE package. Check Details and click Enable.
+   To update, move the previous copy out of Mods and Refresh before
+   adding the new ZIP. Review changed packages and enable them again.
+2. For Pocket Bookcases install the separate native PocketBookcases.zip
+   in Dredmor's mods folder too. Enable it in the game launcher. Requires
+   Conquest of the Wizardlands. Keep this dependency with existing saves.
+3. Start Dredmor in windowed mode at 1x. Choose Start DSE at the main
+   menu. Wait for backup checks and any monster rules before playing.
+4. Save while connected. Wait for Mod data saved. Choose Stop DSE and
+   wait for the disconnect confirmation before closing the manager.
+   If DSE reports a problem, keep your backup and check Activity.
+
+CLOUD CONFLICTS AND OLDER SAVES
+
+Start DSE before selecting a character. Wait for the backup check. If
+Steam offers conflicting saves, keep a separate copy of both versions
+and Data before choosing. Pause sync while recovering. DSE checks local
+files only. It cannot cancel Steam sync or prevent Dredmor itself from
+loading a damaged save.
+
+A complete older save rolls the inventory, cursor and bookcases back
+together. Later pickups and transfers are absent from that version.
+Keep the newer recovery ZIP. Never move individual level files or copy
+newer mod data into an older save.
+
+DSE compares local slots with recent recovery archives. Activity notes
+an earlier match or unfamiliar data. If DSE reports a mixed slot or a
+missing or different checkpoint, close the game without saving. Use
+Restore with the complete ZIP for the intended slot and character.
+Check both manual and autosave slots. A conflict in either can prevent
+attachment. If the destination changes during Restore, check for another
+writer before retrying.
+
+When switching PCs, bring the matching recovery ZIP in its original
+Data/Backups/Recovery/<slot> folder. Restore it with the game closed.
+Keep sync paused until you have checked your items. Without local history,
+DSE cannot tell whether unfamiliar files belong together.
+
+After an unexpected exit, DSE can show a matching recovery ZIP when you
+start it again. Choose No and close Dredmor before loading the character.
+Pause cloud sync. Use Restore to select that ZIP in the indicated slot.
+The hint searches up to 32 recent archives for a matching checkpoint.
+Restore checks the entire archive before replacing the slot. If no match
+appears, check Backups before playing. Never combine individual files
+from different saves. Changes since the recovered save will be lost.
+
+You can open a placed bookcase with an item on the cursor.
+Click an empty slot to store it. Save after moving important items.
+
+Keep the entire Data directory and your original game saves. Older DSE
+checkpoints for multi-floor saves did not cover every floor. DSE skips
+these loose checkpoints. Native bookcase items remain in the game save.
+If you need the old Lua data, use the matching DSE recovery ZIP with the
+game closed. Recovery rolls back the whole save to that point. Never
+restore a different character's archive just because its name matches.
+
+Activity shows permadeath and a short character ID. The ID lasts across
+saves once DSE confirms a checkpoint. An unsaved ID can change on reconnect.
+DSE leaves permadeath deletion to the game and keeps manual backups.
+
+REARRANGE MOD SKILLS
+
+Hover over the destination spell slot and click the gold plus. Choose a
+name under Mod skills to move that power there. Occupied slots swap.
+DSE assignments last until disconnect. Moving a learned spell can change
+its saved position. Moving a grey power does not recharge it.
+
+BACKUPS AND RECOVERY
+
+Choose Backups beside Activity to open Data/Backups in the manager folder.
+Before monitoring a game, DSE copies the local .dredmorsave folders and
+Data/Saves checkpoints to a ZIP, verifies the files, and checks the sources
+again. Wait for the backup before loading or starting a game. If it fails,
+let saving and cloud sync finish, check disk space and retry. The limits are
+64 MiB per file, 2 GiB total and 50,000 files. Linked slots are unsupported.
+
+No archive is needed when there are no files yet. The latest identical
+archive can be reused. DSE never prunes these backups. Check disk space.
+Names use UTC. A ZIP contains private character data. Keep your own copies.
+This protects existing files at connection time. It cannot recover unsaved
+progress or guarantee that an already damaged save will load.
+
+RECOVER A COMPLETED SAVE
+
+While connected, DSE also creates a separate ZIP for each detected save
+or autosave under Data/Backups/Recovery/<slot>. It includes every level,
+embedded mod files and the matching DSE checkpoint. Wait for Verified
+recovery copy and Mod data saved. Changes after that save can be lost.
+These archives can take significant space. DSE does not prune them.
+
+After an unclean session, Start DSE can show a warning. Choose No to
+inspect Backups. A warning does not necessarily mean a save is damaged.
+Ignore .partial files. They were never published as complete ZIPs.
+
+1. Close Dredmor and stop DSE monitoring. Keep the manager open.
+   Pause Steam Cloud sync. Make a separate copy of your current saves.
+2. Choose Restore beside Activity. Open the correct save slot folder.
+   Pick a complete ZIP from before the problem. Times are UTC. Only use
+   your own DSE recovery ZIPs in their original folders.
+3. Confirm the slot and date. This rolls back the entire slot, including
+   bookcases, inventory and DSE checkpoint. It does not merge items.
+   DSE preserves the displaced slot in a DSE-previous folder beside your
+   saves and any prior checkpoint under Backups/Previous-checkpoint-*.
+4. Verify the restored character with the required mods before resuming
+   sync. If you still see a previous-session warning, check your other
+   saves too. A clean DSE session clears the warning.
+
+If interrupted during restoration, keep the ZIP and DSE-previous folders.
+With the game still closed you can repeat Restore. Do not load a partial
+save. Recovery cannot repair existing damage inside a source save.
+
+MANUAL RECOVERY FROM A PRE-SESSION ZIP
+
+To recover a character, close DSE and Dredmor. Pause Steam Cloud sync.
+Copy your current saves and Data/Saves to a safe place first. Extract the
+chosen ZIP to an empty temporary folder. Move the affected slot out of
+Documents/Gaslamp Games/Dungeons of Dredmor and copy the complete matching
+.dredmorsave folder from Game into its place. Avoid merging old and new
+level files. If the ZIP has Data/Saves, copy its checkpoint files into
+DSE's Data/Saves after preserving any conflicting versions. Keep the game's
+required mods installed. Verify the character before resuming cloud sync.
+
+To disconnect, save while connected, wait for Mod data saved, then choose
+Stop DSE. Wait for verification or game exit. If verification fails, keep
+the log and backups. Do not force quit DSE or continue saving after an error.
+
+SAVES AND REPORTS
+
+Use Save and Continue in Dredmor while DSE is connected. Wait for
+"Mod data saved" before stopping. Field Notes should recover its counters
+when you load that save again. Back up DSE's Data\Saves with your saves.
+DSE stores separate checkpoints under its own folder. It reads game saves
+to identify matching files and never writes into them. Saving with DSE
+stopped may create a game state with no matching mod checkpoint.
+
+Open logs shows local session reports. They can contain character names
+and mod messages. Review them before sharing. For a problem, note your
+Windows version, enabled mods, exact steps, what you expected and what
+happened. The matching log is useful. No automatic uploads take place.
+
+The tested target is the original 32-bit Windows executable, including on
+64-bit Windows. Only one exact game build is accepted. If a build is
+unrecognized, leave the check in place and report the message. Use one game
+instance, a regular Windows account and no other debugger. The Steam button
+opens App 98800. You can launch your own supported copy manually instead.
+
+Native Windows acceptance is pending. This is a local test build.
+For the mod format, API, limits and persistence rules see MODDING.md.

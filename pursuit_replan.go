@@ -1,0 +1,134 @@
+package main
+
+// Only an already active ground pursuit can get here. Moving the goal one
+// square adds at most one edge to the old route. If that bound no longer
+// suffices (e.g. a door closed), leave the new decision to Dredmor.
+const maxPursuitSide = 64
+
+func pursuitDistance(a, b mapTile) int32 {
+	return max(a.x, b.x) - min(a.x, b.x) + max(a.y, b.y) - min(a.y, b.y)
+}
+
+func pursuitNeighbors(t mapTile) [4]mapTile {
+	return [4]mapTile{{t.x, t.y - 1}, {t.x + 1, t.y}, {t.x, t.y + 1}, {t.x - 1, t.y}}
+}
+
+// A cardinal walk leaving the endpoints' bounding box must spend two
+// steps per square outside it. This window contains every route within
+// budget, including shortcuts on the opposite side of a wall. Never use
+// a partial window to pick a direction.
+func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int {
+	direct := pursuitDistance(f.from, f.goal)
+	if budget < int(direct) || budget >= maxPursuitPoints || !f.contains(f.from) || !f.contains(f.goal) ||
+		!valid(f.tiles) || uint64(f.tiles)+56*uint64(f.width)*uint64(f.height) > 1<<32 {
+		return nil
+	}
+	pad := (int32(budget) - direct) / 2
+	left, right := max(0, min(f.from.x, f.goal.x)-pad), min(f.width-1, max(f.from.x, f.goal.x)+pad)
+	top, bottom := max(0, min(f.from.y, f.goal.y)-pad), min(f.height-1, max(f.from.y, f.goal.y)+pad)
+	if right-left >= maxPursuitSide || bottom-top >= maxPursuitSide {
+		return nil
+	}
+
+	// One bounded read per row. Missing keys are walls, zero is unvisited
+	// floor and positive values count points to the player, inclusive.
+	dist := make(map[mapTile]int, (right-left+1)*(bottom-top+1))
+	row := make([]byte, (right-left)*56+8)
+	for y := top; y <= bottom; y++ {
+		at := uintptr(f.tiles) + 56*uintptr(y*f.width+left)
+		if read(at, row) != nil {
+			return nil
+		}
+		for x := left; x <= right; x++ {
+			if pursuitGround(row[(x-left)*56:]) && !f.scene.blocked(mapTile{x, y}) {
+				dist[mapTile{x, y}] = 0
+			}
+		}
+	}
+	for _, a := range f.actors {
+		if a.ptr != f.ptr && !a.Dead {
+			delete(dist, mapTile{a.X, a.Y})
+		}
+	}
+
+	// Reverse breadth-first search gives exact distances for equal-cost
+	// cardinal steps. The player is a terminal, never a requested step.
+	dist[f.goal] = 1
+	queue := make([]mapTile, 1, len(dist))
+	queue[0] = f.goal
+	for head := 0; head < len(queue); head++ {
+		t := queue[head]
+		d := dist[t]
+		if d > budget {
+			break
+		}
+		for _, u := range pursuitNeighbors(t) {
+			if n, floor := dist[u]; floor && n == 0 {
+				dist[u] = d + 1
+				if u == f.from {
+					return dist
+				}
+				queue = append(queue, u)
+			}
+		}
+	}
+	return nil
+}
+
+// Keep the old direction on ties. At a fork, only follow the old path
+// if it still makes one square of progress toward the current player.
+func (r pursuitRoute) shortest(f pursuitFrame, dist map[mapTile]int) []mapTile {
+	n := dist[f.from]
+	if n < 3 {
+		return nil
+	}
+	path := make([]mapTile, n)
+	path[0] = f.from
+	for i := 1; i < n; i++ {
+		prev := path[i-1]
+		if i < len(r.steps) && prev.cardinalNeighbor(r.steps[i]) && dist[r.steps[i]] == n-i {
+			path[i] = r.steps[i]
+			continue
+		}
+		for _, t := range pursuitNeighbors(prev) {
+			if dist[t] == n-i {
+				path[i] = t
+				break
+			}
+		}
+	}
+	return path
+}
+
+// A proven lap allows a brief exception to pure shortest-path pursuit.
+// Retest the full reverse leg and the player's actual direction every turn.
+// As soon as this leg is shortest, normal replanning takes over. A stop,
+// deviation or new obstruction cancels the prediction immediately.
+func (r *pursuitRoute) replan(f pursuitFrame, read reader, intercept bool) []mapTile {
+	s := r.steps
+	var cut []mapTile
+	if intercept {
+		if !r.cutting {
+			cut = r.circuit(f)
+		} else if f.goal == s[len(s)-2] {
+			cut = s[:len(s)-1]
+		}
+	}
+	starting := !r.cutting
+	r.cutting = false
+	dist := read.pursuitDistances(f, max(len(s), len(cut)-1))
+	best := r.shortest(f, dist)
+	if len(best) == 0 || len(best) > len(s)+1 {
+		return nil
+	}
+	if len(cut) < len(best) || (starting && (len(best) != len(s)+1 || best[1] != s[1])) {
+		return best
+	}
+	for _, t := range cut {
+		if _, clear := dist[t]; !clear {
+			return best
+		}
+	}
+	r.cutting = len(cut) > len(best)
+	return cut
+}
