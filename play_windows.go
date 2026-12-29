@@ -43,9 +43,19 @@ func (o playOptions) start() error {
 		return errors.New("enable at least one mod")
 	}
 	o.out.say("Waiting for Dungeons of Dredmor. Start the game if it is closed.")
+	deadline := time.Now().Add(12 * time.Second)
 	for !stoppingNow(o.stop) {
 		pid, e := findGame()
 		if o.previewPID != 0 && errors.Is(e, errNoGame) {
+			if !deadline.IsZero() {
+				if time.Now().After(deadline) {
+					return errors.New("Dredmor did not appear. Choose Connect if it opens, or use Launch game to retry")
+				}
+				if waitStopped(o.stop, 200) {
+					return nil
+				}
+				continue
+			}
 			o.out.say("Dredmor closed.")
 			return nil
 		}
@@ -61,6 +71,7 @@ func (o playOptions) start() error {
 		if e != nil {
 			return e
 		}
+		deadline = time.Time{}
 		e = o.watchGame(pid)
 		if e != nil && e != errNextCharacter {
 			return e

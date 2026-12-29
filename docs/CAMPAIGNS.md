@@ -1,10 +1,10 @@
 # Native content in Steam campaigns
 
-0.40.0-alpha.4 is an experimental prerelease. Use an isolated profile with copies of saves. Pause Steam Cloud and keep independent backups of the game profile, Mods and Data together.
+0.40.0-alpha.5 is an experimental prerelease. Use an isolated profile with copies of saves. Pause Steam Cloud and keep independent backups of the game profile, Mods and Data together.
 
 1. Close Dredmor. Use the same Windows installation or CrossOver bottle as Steam. The current build checks the supported executable and five expansion3 tables.
 2. Enable trusted [DSE content packages](MODDING.md#native-content-in-a-dse-package). Click **Launch game**. Each launch requires approximately 300 MB of scratch space. DSE builds a fresh data directory, checks stock and package conflicts and verifies a local save backup before starting Dredmor.
-3. Click **Start DSE** at the main menu. Load a copied character once DSE is ready. Check the appropriate crafting tab and filters. Carry the matching crafting kit and ingredients to make an item.
+3. DSE starts automatically with enabled mods. If the connection fails, use **Connect** in the same manager with the same game running. Load a copied character once DSE is ready. Check the appropriate crafting tab and filters. Carry the matching crafting kit and ingredients to make an item.
 4. Save while connected. Wait for **Mod data saved**, then quit Dredmor. Stop DSE and launcher close are blocked while the native game runs. Keep the manager open until the game exits so it can remove its temporary Native- directory. A forced exit can leave the directory behind.
 
 ## Save boundaries

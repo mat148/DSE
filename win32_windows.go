@@ -199,7 +199,7 @@ func (a *manager) window() error {
 func (a *manager) loop() error {
 	visible(a.win, true)
 	user.NewProc("UpdateWindow").Call(a.win)
-	user.NewProc("SetFocus").Call(a.controls[uiStart])
+	user.NewProc("SetFocus").Call(a.controls[uiSteam])
 	var msg winMessage
 	get := user.NewProc("GetMessageW")
 	translate := user.NewProc("TranslateMessage")

@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.5
+
+Launch game starts DSE automatically with enabled mods. Recovery and consent prompts appear before launch. Connect remains available for script-only games and for retrying a native game launched by this manager. DSE waits briefly for a newly launched process to appear and still checks its identity.
+
 ## 0.40.0-alpha.4
 
 Disabled native packages can be checked at launch. DSE checks saved item references across all characters and floors, reverses compatible recipe additions and blocks removal when native content may still be needed. Stop DSE and launcher close are guarded while the native game runs. [Removal and recovery instructions](docs/CAMPAIGNS.md#removing-native-mods).

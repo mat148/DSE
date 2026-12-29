@@ -114,7 +114,7 @@ func (a *manager) layout() error {
 		{uiModCheck, "Check mod version", 886, 121, 30, 30}, {uiCheck, "Check DSE version", 901, 44, 30, 30},
 		{uiImport, "Add ZIP", 35, 383, 84, 35}, {uiRefresh, "Refresh", 126, 383, 82, 35}, {uiFolder, "Open folder", 215, 383, 115, 35},
 		{uiToggle, "Enable", 777, 275, 137, 36}, {uiAbout, "Details", 668, 275, 98, 36}, {uiBackups, "Backups", 675, 380, 103, 33}, {uiRestore, "Restore", 788, 380, 126, 33}, {uiPreview, "Preview mods", 686, 380, 121, 32},
-		{uiStart, "Start DSE", 22, 467, 153, 40}, {uiSteam, "Launch game", 186, 467, 150, 40},
+		{uiSteam, "Launch game", 22, 467, 153, 40}, {uiStart, "Connect", 186, 467, 150, 40},
 		{uiCombat, "Combat details off", 375, 467, 270, 40}, {uiDemo, "Demo source", 573, 467, 185, 40}, {uiGuide, "Player guide", 655, 467, 279, 40},
 	} {
 		if e = a.button(b.id, b.text, b.x, b.y, b.w, b.h); e != nil {
@@ -220,7 +220,7 @@ func (a *manager) update() {
 			a.title(uiStart, "Stopping...")
 		}
 	} else {
-		a.title(uiStart, "Start DSE")
+		a.title(uiStart, "Connect")
 	}
 	if a.status.panels != nil {
 		title := "Hide panels"
@@ -314,7 +314,7 @@ func (a *manager) click(id uintptr) {
 			if allow {
 				a.notify("Random peaceful starts allowed for new monsters. Other mod settings stay the same.")
 			} else {
-				a.notify("Random peaceful starts off for new monsters. Start DSE before generating a floor.")
+				a.notify("Random peaceful starts off for new monsters. Connect before generating a floor.")
 			}
 		}
 		a.update()
@@ -408,11 +408,16 @@ func (a *manager) click(id uintptr) {
 				a.notify("Stop DSE before staging content.")
 				return
 			}
-			if msgBox(a.win, "Launch offline content?", "Only use trusted mods. Dredmor loads enabled content before Lua starts. Use disposable saves in this isolated game.", 0x134) == 6 {
+			root, err := documentsDir()
+			if err != nil {
+				a.error(err)
+				return
+			}
+			if a.confirmPlay(saveStore{root, filepath.Join(a.lib.data(), "Saves")}, "Launch offline content?", "Only use trusted mods. Dredmor loads enabled content before Lua starts. Use disposable saves in this isolated game.") {
 				if err := launchContent(a.lib); err != nil {
 					a.error(err)
 				} else {
-					a.notify("Offline game launched. Choose Start DSE at the main menu.")
+					a.startPlay(true)
 				}
 			}
 			return
@@ -420,11 +425,7 @@ func (a *manager) click(id uintptr) {
 		if a.campaignLaunch() {
 			return
 		}
-		if e := openTarget(a.win, "steam://rungameid/98800"); e != nil {
-			a.notify("Start Dredmor from your usual shortcut. DSE will find it once connected.")
-		} else {
-			a.notify("Steam launch requested. Wait for Dredmor to open.")
-		}
+		a.launchSteam()
 	case uiDemo:
 		entry, _ := a.sourceMod()
 		path, err := a.lib.sourceDir(entry)
@@ -436,12 +437,61 @@ func (a *manager) click(id uintptr) {
 		if a.active {
 			a.stopPlay()
 		} else {
-			a.startPlay()
+			a.startPlay(false)
 		}
 	}
 }
-func (a *manager) startPlay() {
-	if a.active {
+
+// Confirm before launching so cancellation never leaves an unattended native game.
+func (a *manager) confirmPlay(store saveStore, title, prompt string) bool {
+	n, _ := a.lib.active()
+	if n > 0 && !a.active {
+		if _, err := os.Lstat(store.journal()); !os.IsNotExist(err) {
+			warning := store.recoveryHint() + "The previous session did not finish cleanly. If saving was interrupted, close Dredmor and check Backups before loading. Recovery contains copies by save slot. Choose No to open Backups, then use Restore with Dredmor closed. Choose Yes only after checking your saves. Continue?"
+			if msgBox(a.win, "Check your Dredmor saves", warning, 0x134) != 6 {
+				a.click(uiBackups)
+				return false
+			}
+		}
+
+		if !a.consent {
+			if prompt == "" {
+				title = "Start the DSE alpha?"
+			} else {
+				prompt = prompt + "\n\n"
+			}
+			prompt += "Use a disposable character and trusted mods. DSE copies local saves and checkpoints to Data/Backups before attaching. Keep your own backups too.\n\nDSE temporarily attaches a debugger to the supported single-player game. A crash or forced close can end the game and lose unsaved progress. Mod changes can persist in saves.\n\nDSE reconnects when you switch characters. With native mods, save and exit Dredmor before stopping DSE. Continue?"
+		}
+	}
+	if prompt != "" && msgBox(a.win, title, prompt, 0x134) != 6 {
+		return false
+	}
+	if n > 0 && !a.active {
+		a.consent = true
+	}
+	return true
+}
+
+func (a *manager) launchSteam() {
+	if err := openTarget(a.win, "steam://rungameid/98800"); err != nil {
+		a.error(err)
+		return
+	}
+	a.notify("Steam launch requested. Wait for Dredmor to open.")
+	a.startPlay(true)
+}
+
+// Only a just-launched game may be missing from the process list.
+// The session worker must still find this exact PID before it attaches.
+func (l *library) matchesLaunch(id string, pid uint32, err error, auto bool) bool {
+	if l.gamePID == 0 || id == "" || id != l.launched {
+		return false
+	}
+	return (auto && errors.Is(err, errNoGame)) || (err == nil && pid == l.gamePID)
+}
+
+func (a *manager) startPlay(auto bool) {
+	if n, _ := a.lib.active(); a.active || n == 0 {
 		return
 	}
 	current, _ := a.selected()
@@ -458,8 +508,8 @@ func (a *manager) startPlay() {
 	}
 	if a.lib.preview || len(files) > 0 {
 		pid, err := findGame()
-		if err != nil || pid != a.lib.gamePID || id != a.lib.launched {
-			a.notify("Use Launch game with the current content selection before Start DSE.")
+		if !a.lib.matchesLaunch(id, pid, err, auto) {
+			a.error(errors.New("Close Dredmor and use Launch game in DSE to load the enabled content."))
 			return
 		}
 	} else if a.lib.gamePID != 0 {
@@ -483,19 +533,8 @@ func (a *manager) startPlay() {
 			return
 		}
 	}
-	if _, err := os.Lstat(store.journal()); !os.IsNotExist(err) {
-		warning := store.recoveryHint() + "The previous session did not finish cleanly. If saving was interrupted, close Dredmor and check Backups before loading. Recovery contains copies by save slot. Choose No to open Backups, then use Restore with Dredmor closed. Choose Yes only after checking your saves. Continue?"
-		if msgBox(a.win, "Check your Dredmor saves", warning, 0x134) != 6 {
-			a.click(uiBackups)
-			return
-		}
-	}
-	if !a.consent {
-		warning := "Use a disposable character and trusted mods. DSE copies local saves and checkpoints to Data/Backups before attaching. Keep your own backups too.\n\nDSE temporarily attaches a debugger to the supported single-player game. A crash or forced close can end the game and lose unsaved progress. Mod changes can persist in saves.\n\nDSE reconnects when you switch characters. With native mods, save and exit Dredmor before stopping DSE. Continue?"
-		if msgBox(a.win, "Start the DSE alpha?", warning, 0x134) != 6 {
-			return
-		}
-		a.consent = true
+	if (!auto || !a.consent) && !a.confirmPlay(store, "", "") {
+		return
 	}
 	a.stop = make(chan struct{})
 	a.done = make(chan error, 1)
@@ -547,15 +586,13 @@ func (a *manager) poll() {
 			a.lib.launched = ""
 			if e := requireClosedGame(); e != nil {
 				a.error(e)
-			} else if e = openTarget(a.win, "steam://rungameid/98800"); e != nil {
-				a.error(e)
 			} else {
-				a.notify("Removal verified. Steam launch requested.")
+				a.launchSteam()
 			}
 		} else {
 			a.lib.gamePID = result.pid
 			a.lib.launched = result.id
-			a.notify("Native content staged. Choose Start DSE at the main menu before loading a save.")
+			a.startPlay(true)
 		}
 		a.update()
 	default:

@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.40.0-alpha.4
+DREDMOR SCRIPT EXTENDER    0.40.0-alpha.5
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -66,15 +66,17 @@ DSE starts with an empty Mods folder. All examples are optional downloads.
    Close Dredmor. Use Launch game in DSE every time with the same native
    mods. Launching directly from Steam bypasses content and save checks.
    Keep DSE open until Dredmor exits. Allow 300 MB for temporary data.
-3. Use windowed mode at 1x. Choose Start DSE at the main menu before
-   loading any character. Wait for backup checks and any monster rules.
+3. Use windowed mode at 1x. Choose Launch game. DSE starts automatically
+   with enabled mods. Wait for backup checks and any monster rules before
+   loading a character. Connect retries the same native game or attaches
+   to an open game with script-only mods.
 4. Save while connected. Wait for Mod data saved. With native mods,
    quit Dredmor first. With scripts alone, choose Stop DSE and wait.
    If DSE reports a problem, keep your backup and read the status message.
 
 CLOUD CONFLICTS AND OLDER SAVES
 
-Start DSE before selecting a character. Wait for the backup check. If
+Use Launch game. Wait for the backup check. If
 Steam offers conflicting saves, keep a separate copy of both versions
 and Data before choosing. Pause sync while recovering. DSE checks local
 files only. It cannot cancel Steam sync or prevent Dredmor itself from
@@ -150,7 +152,7 @@ embedded mod files and the matching DSE checkpoint. Wait for Verified
 recovery copy and Mod data saved. Changes after that save can be lost.
 These archives can take significant space. DSE does not prune them.
 
-After an unclean session, Start DSE can show a warning. Choose No to
+After an unclean session, DSE can show a warning. Choose No to
 inspect Backups. A warning does not necessarily mean a save is damaged.
 Ignore .partial files. They were never published as complete ZIPs.
 

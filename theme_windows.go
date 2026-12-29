@@ -178,9 +178,9 @@ func (a *manager) paint(dc uintptr) {
 	}
 	a.panel(dc, 362, 362, 572, 68)
 	a.label(dc, "Save recovery", 382, 380, 274, 33, 16, 600, ink, middle)
-	info := "Start DSE, then launch Dredmor or load a test character."
+	info := "Launch game starts DSE automatically. Use Connect for an open game."
 	if e, ok := a.selected(); ok && e.hasPeaceChoice() && a.lib.choices.selected(e) {
-		info = "Start DSE before creating a character. Existing monsters keep their disposition."
+		info = "Launch game starts DSE automatically. Existing monsters keep their disposition."
 	}
 	if n == 0 {
 		info = "Enable a mod to start a game session."
@@ -248,7 +248,7 @@ func (a *manager) draw(item drawItem) {
 	} else {
 		bg, fg, edge := white, ink, 0xc7d4d8
 		label := a.titles[uintptr(item.ID)]
-		if item.ID == uiStart {
+		if item.ID == uiSteam && !a.active || item.ID == uiStart && a.active {
 			bg, fg, edge = pine, white, pine
 			if a.active {
 				bg, edge = ruby, ruby

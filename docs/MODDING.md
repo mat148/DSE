@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.40.0-alpha.4 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.40.0-alpha.5 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -243,7 +243,7 @@ These independent rules work on the original game. Call either once at the top o
 
 Select a mod with the second permission in DSE to see **Allow random peaceful monsters**. This launcher preference starts unchecked and applies to all mods requesting this rule. Checking it lets the game keep its original roll even if a mod registers prevention. It has no effect on vision or pursuit. Stop DSE to change it.
 
-Start DSE at the main menu and wait for **Monster rules ready** before generating the first floor. Starting later leaves existing monsters alone. Neither rule changes how a monster species is defined, wakes sleeping monsters or clears pacification. The rules end with the mod.
+Use **Launch game** and wait for **Monster rules ready** before generating the first floor. Starting later leaves existing monsters alone. Neither rule changes how a monster species is defined, wakes sleeping monsters or clears pacification. The rules end with the mod.
 
 ## Monster pursuit
 

@@ -23,3 +23,32 @@ func TestCampaignSteamLibraries(t *testing.T) {
 		t.Fatal("accepted unknown executable")
 	}
 }
+
+func TestCampaignAutoConnect(t *testing.T) {
+	l := library{gamePID: 42, launched: "reviewed"}
+	for _, auto := range []bool{true, false} {
+		if !l.matchesLaunch("reviewed", 42, nil, auto) || l.matchesLaunch("reviewed", 0, errNoGame, auto) != auto {
+			t.Fatal("incorrect launch or reconnect behavior", auto)
+		}
+		if l.matchesLaunch("changed", 42, nil, auto) || l.matchesLaunch("changed", 0, errNoGame, auto) || l.matchesLaunch("reviewed", 43, nil, auto) || l.matchesLaunch("reviewed", 0, filepath.ErrBadPattern, auto) {
+			t.Fatal("accepted a different or unverifiable game", auto)
+		}
+	}
+	l.gamePID = 0
+	if l.matchesLaunch("reviewed", 0, errNoGame, true) {
+		t.Fatal("no staged process")
+	}
+}
+
+func TestCampaignAutoConnectIdle(t *testing.T) {
+	a := newManager(&library{})
+	a.startPlay(true)
+	if a.active || a.done != nil {
+		t.Fatal("started without mods")
+	}
+	a.active = true
+	a.startPlay(true)
+	if a.done != nil {
+		t.Fatal("started a second worker")
+	}
+}

@@ -1,6 +1,6 @@
 # Dredmor Script Extender
 
-**0.40.0-alpha.4 · Experimental prerelease**
+**0.40.0-alpha.5 · Experimental prerelease**
 DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor. Mods can respond to combat, add spell-bar abilities and interactive objects, and keep state across saves. You supply the game. A fresh install contains **no mods**.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
@@ -13,10 +13,11 @@ Review [what DSE changes and sends](SECURITY.md), [build and verify the package]
 
 ## Start here
 
-1. [Download the Windows or Mac CrossOver player ZIP](https://github.com/mat148/DSE/releases/tag/v0.40.0-alpha.4) or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
+1. [Download the Windows or Mac CrossOver player ZIP](https://github.com/mat148/DSE/releases/tag/v0.40.0-alpha.5) or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
 2. [Check compatibility and back up your saves](docs/PLAYERS.md). The tested game is the 32-bit Windows build of Dredmor 1.1.4. Use windowed mode at 1×.
 3. Pick a mod below, choose **Add ZIP**, review **Details** and enable it.
-4. Save while connected. Wait for **Mod data saved**. With native mods, quit Dredmor before closing DSE. With scripts alone, use **Stop DSE** and wait for disconnect. See [removing native mods](docs/CAMPAIGNS.md#removing-native-mods).
+4. In alpha.5, choose **Launch game**. DSE starts automatically with enabled mods. Wait for the backup check before loading a character.
+5. Save while connected. Wait for **Mod data saved**. With native mods, quit Dredmor before closing DSE. With scripts alone, use **Stop DSE** and wait for disconnect. See [removing native mods](docs/CAMPAIGNS.md#removing-native-mods).
 
 ## Version checks
 
@@ -30,7 +31,7 @@ Native Windows validation is still pending.
 
 **Keep using Dredmor’s launcher for classic XML mods**, including those installed through Steam Workshop. Enable them before starting the game. You can leave their files unchanged. DSE’s **Add ZIP** currently requires a DSE package containing `dse.json` and `main.lua`.
 
-**Experimental in this checkout** — DSE can start the installed Windows Steam executable with [native XML and artwork](docs/MODDING.md#native-content-in-a-dse-package) from multiple DSE packages. Close Dredmor, enable the packages and choose **Launch game**. Select **Start DSE** at the main menu. Use copies of saves with Cloud paused. Starting with alpha.3, Launch game backs up supported existing saves and adds new public crafting recipes automatically, preserving learned recipes. Direct Steam launches skip the staged files and all content checks. See [campaign testing and limitations](docs/CAMPAIGNS.md). The earlier 0.39.1 release still requires the [offline test profile](docs/PLAYTEST-039.md).
+**Experimental in this checkout** — DSE can start the installed Windows Steam executable with [native XML and artwork](docs/MODDING.md#native-content-in-a-dse-package) from multiple DSE packages. Close Dredmor, enable the packages and choose **Launch game**. In alpha.5 the launcher connects automatically. Use copies of saves with Cloud paused. Starting with alpha.3, Launch game backs up supported existing saves and adds new public crafting recipes automatically, preserving learned recipes. Direct Steam launches skip the staged files and all content checks. See [campaign testing and limitations](docs/CAMPAIGNS.md). The earlier 0.39.1 release still requires the [offline test profile](docs/PLAYTEST-039.md).
 
 **Steam Workshop integration is experimental. End-to-end gameplay support remains untested.**
 

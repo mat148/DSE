@@ -17,7 +17,7 @@ DSE checks the exact game executable. A matching version label alone is insuffic
 
 Use the mod repository’s packaging instructions or a trusted DSE ZIP. For an editable mod, place its folder directly under Mods with dse.json and main.lua side by side. Select **Refresh** after changing files. Install each ID once. Dredmor's native XML packages go into the game's own mods folder.
 
-Start DSE at the main menu and wait for the backup check before loading a disposable character. Check the connection status in the header. Follow the installed mod’s README to verify its behavior.
+Choose **Launch game** with mods enabled. DSE starts automatically after you accept the launch prompts. **Connect** can attach to an open game for scripts alone or retry the same native game launched by this manager. Launching directly from Steam skips native content. Wait for the backup check before loading a disposable character. Check the connection status in the header. Follow the installed mod’s README to verify its behavior.
 
 ## Upgrade or remove
 
@@ -30,7 +30,7 @@ Start DSE at the main menu and wait for the backup check before loading a dispos
 
 | Symptom | What to check |
 | --- | --- |
-| Start disabled | The fresh list is empty. Install and enable a valid package. |
+| Connect disabled | The fresh list is empty. Install and enable a valid package. |
 | Duplicate ID or changed package | Remove duplicate ZIP or folder copies. Refresh, review and enable again. |
 | Waiting for game | Check the Windows build, single running instance, Steam bottle and account. |
 | No HUD or missing powers | Try windowed 1× with original SDL.dll and free spell slots. |

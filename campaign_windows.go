@@ -135,7 +135,7 @@ func (a *manager) campaignLaunch() bool {
 		}
 		a.lib.gamePID = 0
 		a.lib.launched = ""
-		return false
+		return !a.confirmPlay(store, "", "")
 	}
 	if a.active {
 		a.notify("Stop DSE before staging native content.")
@@ -153,7 +153,7 @@ func (a *manager) campaignLaunch() bool {
 		}
 	}
 	warning := "DSE backs up the profile and updates crafting lists on all supported saves. Recipes from disabled packages, including learned secrets, may be removed. DSE blocks unsafe item removal. Pause Steam Cloud and keep separate backups. Launch through DSE every time. Save and exit Dredmor before stopping DSE. Continue?"
-	if msgBox(a.win, "Prepare campaign and apply mod changes?", warning, 0x134) != 6 {
+	if !a.confirmPlay(store, "Prepare campaign and apply mod changes?", warning) {
 		return true
 	}
 	ch := make(chan campaignResult, 1)
