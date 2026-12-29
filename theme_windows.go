@@ -250,7 +250,7 @@ func (a *manager) draw(item drawItem) {
 
 func platformLabel() string {
 	if slices.Contains(os.Args, "--crossover") || os.Getenv("CX_BOTTLE") != "" {
-		return "0.38.0   /   MAC  ·  CROSSOVER   /   ALPHA 2"
+		return "0.38.0   /   MAC  ·  CROSSOVER   /   ALPHA 3"
 	}
-	return "0.38.0   /   WINDOWS ALPHA 2"
+	return "0.38.0   /   WINDOWS ALPHA 3"
 }

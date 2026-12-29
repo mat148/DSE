@@ -1,7 +1,7 @@
 {
   "RT_GROUP_ICON": {"#1": {"0000": ["icon.png", "icon16.png"]}},
   "RT_MANIFEST": {"#1": {"0409": {
-    "identity": {"name": "DSE.DredmorScriptExtender", "version": "0.38.0.2"},
+    "identity": {"name": "DSE.DredmorScriptExtender", "version": "0.38.0.3"},
     "description": "Dredmor Script Extender alpha",
     "minimum-os": "win10",
     "execution-level": "as invoker",
@@ -9,14 +9,14 @@
     "dpi-awareness": "system", "use-common-controls-v6": true
   }}},
   "RT_VERSION": {"#1": {"0000": {
-    "fixed": {"file_version": "0.38.0.2", "product_version": "0.38.0.2"},
+    "fixed": {"file_version": "0.38.0.3", "product_version": "0.38.0.3"},
     "info": {"0409": {
       "FileDescription": "Dredmor Script Extender",
-      "FileVersion": "0.38.0.2",
+      "FileVersion": "0.38.0.3",
       "InternalName": "DSE",
       "OriginalFilename": "DSE.exe",
       "ProductName": "Dredmor Script Extender",
-      "ProductVersion": "0.38.0-alpha.2"
+      "ProductVersion": "0.38.0-alpha.3"
     }}
   }}}
 }

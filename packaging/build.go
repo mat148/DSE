@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const product = "DSE-0.38.0-alpha.2-win-x86"
+const product = "DSE-0.38.0-alpha.3-win-x86"
 const folder = "DSE 0.38.0"
 
 func must(e error) {
@@ -128,9 +128,6 @@ func main() {
 		"Licenses/golua.txt":   windowsText("licenses/golua.txt"),
 		"Licenses/Go.txt":      windowsText(filepath.Join(runtime.GOROOT(), "LICENSE")),
 		"Licenses/Notices.txt": windowsText("licenses/Notices.txt"),
-	}
-	for _, part := range []string{"main.lua", "README.md", "dse.json"} {
-		files["Mods/trail-counter/"+part] = read("examples/starter/" + part)
 	}
 	full := map[string][]byte{}
 	for name, b := range files {

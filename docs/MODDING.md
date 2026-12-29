@@ -1,10 +1,10 @@
 # DSE modding guide for API 1
 
-DSE 0.38.0-alpha.2 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.38.0-alpha.3 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Separate examples
 
-A fresh installation contains only the disabled Trail Counter starter. Use Open folder to edit a copy. Install one package at a time with Add ZIP. To edit a mod, extract it under Mods instead and use Open folder. Keep only one copy per ID.
+A fresh installation contains no mods. Download DSE Starter separately to try Trail Counter. Use Open folder to edit a copy. Install one package at a time with Add ZIP. To edit a mod, extract it under Mods instead and use Open folder. Keep only one copy per ID.
 
 - DSE Starter contains Trail Counter, the two-file example below.
 - The Arcane Workshop combines a quest, hotbar, HUD, gate, native spells, inventory and pursuit. See its README for the playthrough.
@@ -15,7 +15,7 @@ Each detected character change or game restart creates new Lua runtimes. Queued 
 
 ## Make a mod
 
-Use the supplied `Mods/trail-counter` folder or create it if missing. Put these two UTF-8 files inside it. For distribution, zip the two files directly or include their one enclosing folder. Refresh DSE, select the mod, click Enable and start DSE with a test character.
+Create the `Mods/trail-counter` folder if missing. Put these two UTF-8 files inside it. For distribution, zip the two files directly or include their one enclosing folder. Refresh DSE, select the mod, click Enable and start DSE with a test character.
 
 **dse.json**
 
