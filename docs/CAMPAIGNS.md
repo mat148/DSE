@@ -1,6 +1,6 @@
 # Native content in Steam campaigns
 
-0.40.0-alpha.11 is an experimental prerelease. Use an isolated profile with copies of saves. Pause Steam Cloud and keep independent backups of the game profile, Mods and Data together.
+0.40.0-alpha.12 is an experimental prerelease. Use an isolated profile with copies of saves. Pause Steam Cloud and keep independent backups of the game profile, Mods and Data together.
 
 1. Close Dredmor. Use the same Windows installation or CrossOver bottle as Steam. The current build checks the supported executable and five expansion3 tables.
 2. Enable trusted [DSE content packages](MODDING.md#native-content-in-a-dse-package). Click **Launch game**. Each launch requires approximately 300 MB of scratch space. DSE builds a fresh data directory, checks stock and package conflicts and verifies a local save backup before starting Dredmor.

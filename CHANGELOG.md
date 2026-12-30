@@ -1,5 +1,11 @@
 # DSE release notes
 
+## 0.40.0-alpha.12
+
+Returning followers now check each object's current collision flag in Dredmor. They can route around solid bookshelves and other obstacles while crossing open chests, passable decorations and loose loot.
+
+DSE checks objects only along proposed routes so nearby loot piles no longer use up the search budget. Mods that enable follower routing get both fixes automatically.
+
 ## 0.40.0-alpha.11
 
 Followers returning to the player now route around vending machines on otherwise walkable floor. Loose items still allow passage. Mods that enable follower routing get the fix automatically.
