@@ -4,6 +4,7 @@ package main
 // parent spell links, and death credit needs the preceding monster damage.
 // A native drop also needs both dispatch and effect as evidence of placement.
 type capturePlan struct {
+	party                                 *companionRule
 	spells, effects, damage, deaths, zero bool
 	pursuits                              []*pursuitRule
 	awareness                             []*awarenessRule
@@ -15,6 +16,9 @@ func (h *scriptHost) subscriptions() capturePlan {
 	for _, m := range h.mods {
 		if m.r == nil {
 			continue
+		}
+		if c.party == nil && m.companions != nil {
+			c.party = m.companions
 		}
 		if m.storageRule != nil {
 			c.storageRules = append(c.storageRules, m.storageRule)
@@ -70,6 +74,8 @@ func (p *playSession) wants(site gameSite, core bool) bool {
 		return p.objects != nil
 	}
 	switch site.handler {
+	case companionStart, companionCandidate:
+		return p.hud != nil && c.party.active()
 	case sightFacing, randomPeace:
 		return c.wantsAwareness(site.handler)
 	case pursuitFound:

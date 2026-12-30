@@ -21,7 +21,7 @@ func barrierSite(id uint32) bool {
 }
 
 func pursuitSite(id uint32) bool {
-	return id == followX || id == followY || barrierSite(id) || id == pursuitFound || id == pursuitX || id == pursuitY
+	return id == companionStart || id == companionCandidate || id == followX || id == followY || barrierSite(id) || id == pursuitFound || id == pursuitX || id == pursuitY
 }
 
 // Read only checked, bounded spans of the 32-bit game's temporary result.

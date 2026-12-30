@@ -56,6 +56,8 @@ func (d *session) handlePursuit(id uint32, g *[179]uint32, stop bool) error {
 		return nil
 	}
 	switch id {
+	case companionStart, companionCandidate:
+		return d.companionDecision(id, g)
 	case pursuitFound:
 		if mode == pursuitOff {
 			return nil

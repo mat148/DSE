@@ -81,6 +81,9 @@ func (c capturePlan) pursuitMode() pursuitMode {
 
 func (c capturePlan) roleMode(role pursuitRole) pursuitMode {
 	var mode pursuitMode
+	if role == follower && c.party.active() {
+		mode = pursuitAdaptive
+	}
 	for _, rule := range c.pursuits {
 		if role != enemy && rule.extensions()&(1<<role) == 0 {
 			continue

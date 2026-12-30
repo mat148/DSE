@@ -27,6 +27,7 @@ type luaMod struct {
 	sprites     map[string]spritePair
 	pkg         modPackage
 	pursuit     *pursuitRule
+	companions  *companionRule
 	awareness   *awarenessRule
 	storageRule *storageRule
 	r           *rt.Runtime
@@ -65,6 +66,7 @@ func shortText(s string, limit int) string {
 func (m *luaMod) close() {
 	m.pursuit.stop()
 	m.awareness.stop()
+	m.companions.stop()
 	m.storageRule.stop()
 	m.closeVM()
 }
@@ -104,7 +106,7 @@ func loadScript(p modPackage) (*luaMod, error) {
 // API 1 bindings with the required argument count for each Lua call.
 var luaBindings = map[string]int{
 	"sprite_png": 2, "object_info": 3, "place_wide_object": 7, "sprite": 3, "place_object": 6, "object": 1, "remove_object": 1,
-	"on": 2, "pursuit": 1, "extend_pursuit": 1, "log": 1, "get": 1, "set": 2,
+	"on": 2, "pursuit": 1, "extend_pursuit": 1, "companion_controls": 2, "log": 1, "get": 1, "set": 2,
 	"container": 3, "correct_facing": 0, "prevent_random_peace": 0,
 	"player": 0, "monsters": 0, "actor": 1,
 	"inventory": 0, "equipment": 0, "item": 1, "statuses": 0,
@@ -163,7 +165,7 @@ func (m *luaMod) initialize(p modPackage) (*luaMod, error) {
 		if _, err = rt.Call1(r.MainThread(), rt.FunctionValue(main)); err != nil {
 			return err
 		}
-		if len(m.handlers) == 0 && m.pursuit == nil && m.awareness == nil && m.storageRule == nil && len(m.pkg.content) == 0 {
+		if len(m.handlers) == 0 && m.pursuit == nil && m.awareness == nil && m.companions == nil && m.storageRule == nil && len(m.pkg.content) == 0 {
 			return errors.New("main.lua registered no events")
 		}
 		return nil
@@ -180,6 +182,7 @@ func (m *luaMod) deliver(ev object, frame *gameFrame, data modValues) (modValues
 	if m.total >= vmBudget {
 		widgets, abilities := m.widgets, m.abilities
 		// The game thread keeps the original registration through VM recycling.
+		party := m.companions
 		rule, awareness, storageRule := m.pursuit, m.awareness, m.storageRule
 		m.closeVM()
 		owner := m.owner
@@ -188,16 +191,19 @@ func (m *luaMod) deliver(ev object, frame *gameFrame, data modValues) (modValues
 		m.widgets, m.abilities = widgets, abilities
 		if err != nil {
 			rule.stop()
+			party.stop()
 			awareness.stop()
 			storageRule.stop()
 			return nil, scriptOutput{}, err
 		}
-		if rule.extensions() != m.pursuit.extensions() || rule.mode() != m.pursuit.mode() || !awareness.same(m.awareness) || !storageRule.same(m.storageRule) {
+		if !party.same(m.companions) || rule.extensions() != m.pursuit.extensions() || rule.mode() != m.pursuit.mode() || !awareness.same(m.awareness) || !storageRule.same(m.storageRule) {
 			rule.stop()
+			party.stop()
 			awareness.stop()
 			storageRule.stop()
 			return nil, scriptOutput{}, errors.New("load-time policy changed on reload")
 		}
+		m.companions = party
 		m.pursuit, m.awareness, m.storageRule = rule, awareness, storageRule
 	}
 	if data == nil {
@@ -342,6 +348,16 @@ func (m *luaMod) invoke(name string, c *rt.GoCont) (rt.Cont, error) {
 			return nil, fmt.Errorf("register %s only once", name)
 		}
 		*flag = true
+		return c.Next(), nil
+	}
+	if name == "companion_controls" {
+		key, ok := c.Arg(0).TryString()
+		markers, yes := c.Arg(1).TryBool()
+		mode, known := map[string]stance{"aggressive": aggressive, "defensive": defensive, "passive": passive}[key]
+		if !ok || !yes || !known || a != nil || m.companions != nil || !slices.Contains(m.pkg.Permissions, companionPermission) || !slices.Contains(m.pkg.Permissions, "ui.hud") {
+			return nil, errors.New("companion_controls needs a stance, a map marker boolean, companion.orders and ui.hud at load time")
+		}
+		m.companions = &companionRule{mode: mode, markers: markers}
 		return c.Next(), nil
 	}
 	if name == "extend_pursuit" {

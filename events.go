@@ -101,6 +101,8 @@ var gameSites = [...]gameSite{
 	{storageQueue, storageQueue, "\x3b\xf0", "storage transfer"},
 	{hudInput, hudInput, "\x0f\xb6\xc1", "HUD input"},
 	{pursuitFound, pursuitFound, "\x83\xc4\x24", "monster search result"},
+	{companionStart, companionStart, "\x8b\x86\xd8\x03\x00\x00", "companion focus"},
+	{companionCandidate, companionCandidate, "\xf6\xc4\x41", "companion candidate"},
 	{followX, followX, "\x3b\xc1", "companion follow X"},
 	{followY, followY, "\x3b\xc1", "companion follow Y"},
 	{pursuitX, pursuitX, "\x3b\xc1", "monster pursuit X"},

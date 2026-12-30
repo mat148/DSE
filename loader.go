@@ -112,7 +112,7 @@ func parseMod(file string, metadata, source []byte) (modPackage, error) {
 	if !modID.MatchString(p.ID) || !plain(p.Name, 72) || !plain(p.Version, 36) || p.Description != "" && !plain(p.Description, 384) {
 		return p, errors.New("check the mod ID, name, version, author and description")
 	}
-	known := map[string]bool{objectGrant: true, containerPermission: true, "monster.pursuit": true, visionPermission: true, peacePermission: true, "ui.hud": true, "ui.panel": true, "ui.hotbar": true}
+	known := map[string]bool{objectGrant: true, containerPermission: true, companionPermission: true, "monster.pursuit": true, visionPermission: true, peacePermission: true, "ui.hud": true, "ui.panel": true, "ui.hotbar": true}
 	for _, perm := range permissions {
 		known[perm] = true
 	}
@@ -353,8 +353,14 @@ func (c choices) pick(entries []modEntry) ([]modPackage, error) {
 	if len(picked) > maxMods {
 		return nil, fmt.Errorf("enable at most %d mods", maxMods)
 	}
-	storage := ""
+	storage, controller := "", ""
 	for _, p := range picked {
+		if slices.Contains(p.Permissions, companionPermission) {
+			if controller != "" {
+				return nil, fmt.Errorf("choose one follower controller: %s or %s", controller, p.ID)
+			}
+			controller = p.ID
+		}
 		if slices.Contains(p.Permissions, containerPermission) {
 			if storage != "" {
 				return nil, fmt.Errorf("only one portable storage provider is supported: %s and %s", storage, p.ID)

@@ -81,7 +81,7 @@ func grantsText(p modPackage) string {
 		names = append(names, "native game content")
 	}
 	for _, permission := range p.Permissions {
-		names = append(names, map[string]string{objectGrant: "interactive dungeon objects", containerPermission: "portable storage", "ui.hud": "in-game HUD", "ui.panel": "floating panel", "ui.hotbar": "spell bar", "player.gold": "gold", "player.health": "healing", "player.shield": "shields", "player.mana": "mana", "monster.pursuit": "monster pursuit", visionPermission: "sight direction", peacePermission: "peaceful starts", "monster.guard": "monster guards", "monster.health": "monster HP", "inventory.stack": "food stacks", "spell.tile": "floor spells", "spell.target": "targeted spells", "spell.self": "self spells", "item.drop": "item drops"}[permission])
+		names = append(names, map[string]string{objectGrant: "interactive dungeon objects", containerPermission: "portable storage", "ui.hud": "in-game HUD", "ui.panel": "floating panel", "ui.hotbar": "spell bar", "player.gold": "gold", "player.health": "healing", "player.shield": "shields", "player.mana": "mana", companionPermission: "follower orders", "monster.pursuit": "monster pursuit", visionPermission: "sight direction", peacePermission: "peaceful starts", "monster.guard": "monster guards", "monster.health": "monster HP", "inventory.stack": "food stacks", "spell.tile": "floor spells", "spell.target": "targeted spells", "spell.self": "self spells", "item.drop": "item drops"}[permission])
 	}
 	if len(names) == 0 {
 		return "Events and private mod data only"

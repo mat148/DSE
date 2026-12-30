@@ -60,7 +60,7 @@ func newPlay(ch character, player uint32, pkgs []modPackage) *playSession {
 				p.panels = new(panelLink)
 			} else if grant == "ui.hotbar" {
 				p.abilities = new(abilityLink)
-			} else if grant != "monster.pursuit" && grant != visionPermission && grant != peacePermission {
+			} else if grant != companionPermission && grant != "monster.pursuit" && grant != visionPermission && grant != peacePermission {
 				p.writes = true
 			}
 		}

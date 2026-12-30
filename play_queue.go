@@ -28,6 +28,7 @@ type gameBatch struct {
 	ms     int64
 }
 type playSession struct {
+	squad                companionTeam
 	barriers             barrierStats
 	objects              *objectLink
 	permanent            *bool

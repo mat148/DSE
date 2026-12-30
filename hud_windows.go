@@ -119,6 +119,11 @@ func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 			d.play.objects.cursor = image.Pt(int(xy&65535), int(xy>>16))
 		}
 	}
+	if (site == hudInput || site == hudPresent) && d.play.capture.party.active() {
+		if consumed, err := d.handleCompanions(site, regs, r); err != nil || consumed {
+			return err
+		}
+	}
 	if site == hudInput && !storageActive {
 		kind := byte(regs[43])
 		if kind != 5 && kind != 6 || byte(regs[43]>>16) != 1 {
