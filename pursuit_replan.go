@@ -33,15 +33,27 @@ func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int 
 	// One bounded read per row. Missing keys are walls, zero is unvisited
 	// floor and positive values count points to the player, inclusive.
 	dist := make(map[mapTile]int, (right-left+1)*(bottom-top+1))
-	row := make([]byte, (right-left)*56+8)
+	// Native furniture can occupy ordinary floor. Keep list headers only
+	// for populated follower tiles and inspect them as the search reaches them.
+	var contents map[mapTile]floorContents
+	tail := int32(8)
+	if f.role == follower {
+		contents = make(map[mapTile]floorContents)
+		tail = 44
+	}
+	row := make([]byte, (right-left)*56+tail)
 	for y := top; y <= bottom; y++ {
 		at := uintptr(f.tiles) + 56*uintptr(y*f.width+left)
 		if read(at, row) != nil {
 			return nil
 		}
 		for x := left; x <= right; x++ {
-			if f.walkable(row[(x-left)*56:]) && !f.scene.blocked(mapTile{x, y}) {
-				dist[mapTile{x, y}] = 0
+			cell, t := row[(x-left)*56:], (mapTile{x, y})
+			if f.walkable(cell) && !f.scene.blocked(t) {
+				dist[t] = 0
+				if contents != nil && t != f.from && t != f.goal && uintAt(cell, 40) != 0 {
+					contents[t] = floorContents{uintAt(cell, 36), uintAt(cell, 40)}
+				}
 			}
 		}
 	}
@@ -54,6 +66,7 @@ func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int 
 	// Reverse breadth-first search gives exact distances for equal-cost
 	// cardinal steps. The player is a terminal, never a requested step.
 	dist[f.goal] = 1
+	linksLeft := uint32(64)
 	queue := make([]mapTile, 1, len(dist))
 	queue[0] = f.goal
 	for head := 0; head < len(queue); head++ {
@@ -64,6 +77,20 @@ func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int 
 		}
 		for _, u := range pursuitNeighbors(t) {
 			if n, floor := dist[u]; floor && n == 0 {
+				if list, present := contents[u]; present {
+					if list.count > linksLeft {
+						return nil
+					}
+					linksLeft -= list.count
+					clear, ok := list.passable(read)
+					if !ok {
+						return nil
+					}
+					if !clear {
+						delete(dist, u)
+						continue
+					}
+				}
 				dist[u] = d + 1
 				if u == f.from {
 					return dist
@@ -131,4 +158,39 @@ func (r *pursuitRoute) replan(f pursuitFrame, read reader, intercept bool) []map
 	}
 	r.cutting = len(cut) > len(best)
 	return cut
+}
+
+// Observed on a vending machine on regular dungeon floor. Other objects,
+// including loose items, must not block a route merely by being present.
+const vendingMachineClass = 0x5af324
+
+type floorContents struct{ root, count uint32 }
+
+// Invalid or changing lists abort the override and leave movement to the game.
+func (c floorContents) passable(read reader) (clear, ok bool) {
+	var head [8]byte
+	if !valid(c.root) || read(uintptr(c.root), head[:]) != nil {
+		return false, false
+	}
+	at, prev := uintAt(head[:], 0), c.root
+	clear = true
+	for range c.count {
+		var link [12]byte
+		if !valid(at) || at == c.root || read(uintptr(at), link[:]) != nil || uintAt(link[:], 4) != prev {
+			return false, false
+		}
+		obj := uintAt(link[:], 8)
+		if !valid(obj) {
+			return false, false
+		}
+		kind, err := read.word(uintptr(obj))
+		if err != nil || !valid(kind) {
+			return false, false
+		}
+		if kind == vendingMachineClass {
+			clear = false
+		}
+		prev, at = at, uintAt(link[:], 0)
+	}
+	return clear, at == c.root && prev == uintAt(head[:], 4)
 }
