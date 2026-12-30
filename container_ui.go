@@ -161,3 +161,16 @@ func (u *storageUI) dropped() (storageRequest, bool) {
 	q, why := u.snapshot.request(storageInstall, first, 0)
 	return q, why == ""
 }
+
+// Each sprite is two tiles high, anchored on its lower tile. The player
+// extends one row north of their feet and can cover that lower tile.
+func containerRows(base, player mapTile, front bool, tile int) (int, int) {
+	split := 2 * tile
+	if base.x == player.x && base.y == player.y-1 {
+		split = tile
+	}
+	if front {
+		return 0, split
+	}
+	return split, 2 * tile
+}

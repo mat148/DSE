@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.40.0-alpha.6
+DREDMOR SCRIPT EXTENDER    0.40.0-alpha.7
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care

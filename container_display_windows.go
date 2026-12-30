@@ -189,7 +189,10 @@ func (d *session) handleStorage(site uint32, regs *[179]uint32, inventory bool) 
 			u.show(storageRoom, mapTile{})
 			s.blocked = true
 		}
-		if site == storageDraw && u.snapshot != nil && u.snapshot.w.area == m {
+		if (site == storageDraw || site == storageFront) && u.snapshot != nil && u.snapshot.w.area == m && u.snapshot.w.player == p.player {
+			if site == storageFront {
+				return true, d.foreground(r)
+			}
 			return true, d.drawFurniture(r)
 		}
 		return site == hudInput && s.swallowRelease(regs), nil
@@ -360,7 +363,7 @@ func (c storageCamera) tileRect(at mapTile) image.Rectangle {
 	return image.Rect(x, y, x+c.tile, y+c.tile)
 }
 
-// Draw on top of the floor before the native entity, fog and UI passes.
+// Prepare the hit map and draw only the portion the player can occlude.
 // Use the floor square for hit testing even when the sprite overlaps the next row.
 func (d *session) drawFurniture(r reader) error {
 	s := &d.storage
@@ -382,7 +385,6 @@ func (d *session) drawFurniture(r reader) error {
 	}
 	for _, at := range u.order {
 		rect := cam.tileRect(at)
-		pt := rect.Min.Add(image.Pt(0, -cam.tile))
 		if !rect.Overlaps(visible) {
 			continue
 		}
@@ -396,10 +398,9 @@ func (d *session) drawFurniture(r reader) error {
 			}
 			s.mapHits = append(s.mapHits, storageHit{hit, storageTarget{action: storageOpen, tile: at}})
 		}
-		hot := u.hot.action == storageOpen && u.hot.tile == at && !u.overContainer(u.cursor)
-		if err := d.storageBlit(pt, s.art.stamp(cam.tile, len(b.containers[at].items), hot)); err != nil {
-			return err
-		}
+	}
+	if err := d.drawContainerLayer(cam, false); err != nil {
+		return err
 	}
 	if u.groundReady() && !s.blocked {
 		for t := range b.loose {
@@ -469,21 +470,36 @@ func (d *session) guardStorageEquip(r reader, regs *[179]uint32) bool {
 	return e == nil && it.fixture() && it.bagIndex(index)
 }
 
-// Repaint only containers south of the player after the entity pass. Keep
-// the north row in the floor pass so the hero covers those containers.
 func (d *session) foreground(r reader) error {
-	s := &d.storage
-	b := s.ui.snapshot
 	cam, ok := r.storageCamera()
 	if !ok {
 		return nil
 	}
-	for _, t := range s.ui.order {
-		if t.y <= b.w.y || t.y > b.w.y+2 || t.x < b.w.x-1 || t.x > b.w.x+1 {
+	return d.drawContainerLayer(cam, true)
+}
+
+// Native floor items and the hero share a render pass. Only the foot
+// of a container immediately north of the hero needs to precede that
+// pass. All other pixels are drawn over dropped items, in base-row order.
+func (d *session) drawContainerLayer(cam storageCamera, front bool) error {
+	s := &d.storage
+	u := &s.ui
+	b := u.snapshot
+	screen := image.Rectangle{Max: d.storageScreen()}
+	for _, t := range u.order {
+		top, bottom := containerRows(t, mapTile{b.w.x, b.w.y}, front, cam.tile)
+		if bottom <= top {
 			continue
 		}
-		hot := s.ui.hot.action == storageOpen && s.ui.hot.tile == t && !s.ui.overContainer(s.ui.cursor)
-		if err := d.storageBlit(cam.tileRect(t).Min.Sub(image.Pt(0, cam.tile)), s.art.stamp(cam.tile, len(b.containers[t].items), hot)); err != nil {
+		pt := cam.tileRect(t).Min.Add(image.Pt(0, top-cam.tile))
+		if !image.Rect(0, 0, cam.tile, bottom-top).Add(pt).Overlaps(screen) {
+			continue
+		}
+		hot := u.hot.action == storageOpen && u.hot.tile == t && !u.overContainer(u.cursor)
+		stamp := s.art.stamp(cam.tile, len(b.containers[t].items), hot)
+		// Use a zero-origin view of contiguous full rows. Keep cached artwork intact.
+		part := image.RGBA{Pix: stamp.Pix[top*stamp.Stride : bottom*stamp.Stride], Stride: stamp.Stride, Rect: image.Rect(0, 0, cam.tile, bottom-top)}
+		if err := d.storageBlit(pt, &part); err != nil {
 			return err
 		}
 	}

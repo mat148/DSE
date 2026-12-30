@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.7
+
+Placed containers now cover floor items behind them. When two containers overlap, the nearer one appears in front. The player can still walk in front of or behind a container. No mod update is required. Native item sparkles may still appear over furniture.
+
 ## 0.40.0-alpha.6
 
 Portable storage uses package-defined items, recipes and artwork. Monster preferences follow requested capabilities. The legacy storage API and ingredient markers are retired. Review the [migration notes](docs/MODDING.md#portable-storage) before opening older saves.

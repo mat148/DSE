@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -106,5 +107,34 @@ func TestPortableFullContainer(t *testing.T) {
 	packed.v.Depth = 0
 	if _, reason = packed.plan(q); reason == "" {
 		t.Fatal("allowed placement outside dimension")
+	}
+}
+
+func TestContainerDepth(t *testing.T) {
+	bases := []mapTile{{49, 51}, {50, 51}, {50, 52}, {50, 53}, {50, 54}}
+	b := &storageWorld{containers: map[mapTile]*placedContainer{}}
+	for i := len(bases) - 1; i >= 0; i-- {
+		at := bases[i]
+		b.containers[at] = &placedContainer{at: at}
+	}
+	var u storageUI
+	u.setWorld(b)
+	if !slices.Equal(u.order, bases) {
+		t.Fatalf("base order %v", u.order)
+	}
+	for _, tile := range []int{32, 64} {
+		for _, tc := range []struct {
+			player  mapTile
+			covered bool
+		}{
+			{mapTile{50, 53}, true}, {mapTile{50, 51}, false}, {mapTile{51, 53}, false}, {mapTile{50, 54}, false},
+		} {
+			base := mapTile{50, 52}
+			lo, hi := containerRows(base, tc.player, false, tile)
+			start, end := containerRows(base, tc.player, true, tile)
+			if start != 0 || end != lo || hi != 2*tile || (tc.covered && lo != tile) || (!tc.covered && lo != hi) {
+				t.Fatalf("tile %d player %v: %d..%d and %d..%d", tile, tc.player, lo, hi, start, end)
+			}
+		}
 	}
 }
