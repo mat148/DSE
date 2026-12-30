@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.40.0-alpha.9 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.40.0-alpha.10 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -245,13 +245,13 @@ Select a mod with the second permission in DSE to see **Allow random peaceful mo
 
 Use **Launch game** and wait for **Monster rules ready** before generating the first floor. Starting later leaves existing monsters alone. Neither rule changes how a monster species is defined, wakes sleeping monsters or clears pacification. The rules end with the mod.
 
-## Companion orders (development build)
+## Companion orders
 
 Declare both `"companion.orders"` and `"ui.hud"` and call `dse.companion_controls("defensive", true)` once at load time. The first argument sets the initial stance for each independently tracked player summon. Accepted values are `"aggressive"`, `"defensive"` and `"passive"`. The second toggles markers on the standard minimap. Only one controller can be enabled at a time.
 
 The built-in panel offers individual stance changes, hover highlighting, one-shot attack selection and group recall. Defensive allows automatic combat against enemies with active player pursuit. Direct orders can override Defensive. Passive blocks targeting. DSE can clear an invalid retained target and filter candidate choices. Dredmor still decides eligibility, movement and combat. The controller enables follower detours without changing enemy or shopkeeper routing.
 
-Only confirmed player summons on the current dungeon floor are eligible. Stances and orders last for that tracked actor in the current session. No new save data or game artwork is distributed. The API requires a compatible in-game HUD. It is unavailable in the published 0.40.0-alpha.9 release.
+Only confirmed player summons on the current dungeon floor are eligible. Stances and orders last for that tracked actor in the current session. No new save data or game artwork is distributed. The API requires a compatible in-game HUD. Available since 0.40.0-alpha.10.
 
 ## Monster pursuit
 

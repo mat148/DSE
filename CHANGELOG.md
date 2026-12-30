@@ -1,5 +1,11 @@
 # DSE release notes
 
+## 0.40.0-alpha.10
+
+Launch game now lets you review an interrupted session before loading native mod content. Choose Yes to back up your current saves, archive the warning and continue. Choose No to inspect backups or Cancel to leave the warning in place. This fixes a loop that blocked launch even after you acknowledged the warning. It does not restore missing characters.
+
+Lua mods can now enable portraits, health displays, stance controls, recall and individual attack orders for player summons. These controls require a compatible mod. The DSE download contains no mods.
+
 ## 0.40.0-alpha.9
 
 Fixed a launch failure when an autosave contains the original character’s save filename or references a special floor numbered -1. DSE checks the embedded name against the character metadata and keeps autosave changes separate from manual saves.

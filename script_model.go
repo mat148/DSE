@@ -7,7 +7,7 @@ import (
 	"sort"
 )
 
-const alphaVersion = "0.40.0-alpha.9"
+const alphaVersion = "0.40.0-alpha.10"
 const modAPI = 1
 
 type manifest struct {
