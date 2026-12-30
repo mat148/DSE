@@ -291,7 +291,7 @@ if dse.extend_pursuit then
 end
 ```
 
-- Followers use a fresh shortest ground route when Dredmor directs a confirmed player companion back to the player. They never predict the player's movement. The search covers a Manhattan distance of up to 24 tiles with up to 12 extra steps around obstacles. If the player is adjacent, a target changes, or the search fails, Dredmor handles movement.
+- Followers use a fresh shortest ground route when Dredmor directs a confirmed player companion back to the player. They never predict the player's movement. On candidate routes, DSE checks each occupant’s current movement-blocking flag, including native objects created by mods. A passable decoration or loose item can share a tile with a solid object. The solid object still blocks movement. Invalid lists or more than 64 object checks in one decision return control to the game. The search covers a Manhattan distance of up to 24 tiles with up to 12 extra steps around obstacles. If the player is adjacent, a target changes, or the search fails, Dredmor handles movement.
 - Shopkeepers use the requested chase policy only during an active hostile pursuit of the player. Shop duties, theft detection and aggression stay under game control.
 - Each group can be registered once per mod after `dse.pursuit`. The strongest policy among mods that opt into shopkeepers applies to them. Stopping a mod revokes its requests.
 

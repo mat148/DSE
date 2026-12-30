@@ -34,7 +34,7 @@ func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int 
 	// floor and positive values count points to the player, inclusive.
 	dist := make(map[mapTile]int, (right-left+1)*(bottom-top+1))
 	// Native furniture can occupy ordinary floor. Keep list headers only
-	// for populated follower tiles and inspect them as the search reaches them.
+	// for populated follower tiles and inspect only candidate paths.
 	var contents map[mapTile]floorContents
 	tail := int32(8)
 	if f.role == follower {
@@ -63,11 +63,51 @@ func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int 
 		}
 	}
 
+	// Validate only the proposed route. Large piles elsewhere in the room
+	// must not exhaust the follower's per-decision read budget. Each retry
+	// removes at least one blocked tile. Never reuse a check across turns.
+	queue := make([]mapTile, 1, len(dist)+1)
+	linksLeft := uint32(64)
+	for fillPursuitDistances(f, budget, dist, queue) {
+		if len(contents) == 0 {
+			return dist
+		}
+		blocked := false
+		for _, t := range (pursuitRoute{}).shortest(f, dist) {
+			list, present := contents[t]
+			if !present {
+				continue
+			}
+			if list.count > linksLeft {
+				return nil
+			}
+			linksLeft -= list.count
+			clear, ok := list.passable(read)
+			if !ok {
+				return nil
+			}
+			delete(contents, t)
+			if !clear {
+				delete(dist, t)
+				blocked = true
+				break
+			}
+		}
+		if !blocked {
+			return dist
+		}
+		for t := range dist {
+			dist[t] = 0
+		}
+	}
+	return nil
+}
+
+func fillPursuitDistances(f pursuitFrame, budget int, dist map[mapTile]int, queue []mapTile) bool {
 	// Reverse breadth-first search gives exact distances for equal-cost
 	// cardinal steps. The player is a terminal, never a requested step.
 	dist[f.goal] = 1
-	linksLeft := uint32(64)
-	queue := make([]mapTile, 1, len(dist))
+	queue = queue[:1]
 	queue[0] = f.goal
 	for head := 0; head < len(queue); head++ {
 		t := queue[head]
@@ -77,29 +117,15 @@ func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int 
 		}
 		for _, u := range pursuitNeighbors(t) {
 			if n, floor := dist[u]; floor && n == 0 {
-				if list, present := contents[u]; present {
-					if list.count > linksLeft {
-						return nil
-					}
-					linksLeft -= list.count
-					clear, ok := list.passable(read)
-					if !ok {
-						return nil
-					}
-					if !clear {
-						delete(dist, u)
-						continue
-					}
-				}
 				dist[u] = d + 1
 				if u == f.from {
-					return dist
+					return true
 				}
 				queue = append(queue, u)
 			}
 		}
 	}
-	return nil
+	return false
 }
 
 // Keep the old direction on ties. At a fork, only follow the old path
@@ -160,13 +186,10 @@ func (r *pursuitRoute) replan(f pursuitFrame, read reader, intercept bool) []map
 	return cut
 }
 
-// Solid native fixtures on ordinary floor in the supported build.
-// Open chests, spent effects and loose loot can share walkable tiles.
-const (
-	vendingMachineClass = 0x5af324
-	bookshelfClass      = 0x5af42c
-	customBlockerClass  = 0x5afd5c
-)
+// Dredmor checks this per-instance field on every tile occupant during
+// follower movement. The same fixture can change solidity without changing
+// class. Read it afresh, including for content supplied by other mods.
+const movementBlockOffset = 0x40
 
 type floorContents struct{ root, count uint32 }
 
@@ -187,12 +210,11 @@ func (c floorContents) passable(read reader) (clear, ok bool) {
 		if !valid(obj) {
 			return false, false
 		}
-		kind, err := read.word(uintptr(obj))
-		if err != nil || !valid(kind) {
+		var object [movementBlockOffset + 4]byte
+		if read(uintptr(obj), object[:]) != nil || !valid(uintAt(object[:], 0)) {
 			return false, false
 		}
-		switch kind {
-		case vendingMachineClass, bookshelfClass, customBlockerClass:
+		if uintAt(object[:], movementBlockOffset) != 0 {
 			clear = false
 		}
 		prev, at = at, uintAt(link[:], 0)
