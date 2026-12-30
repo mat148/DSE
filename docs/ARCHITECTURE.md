@@ -11,7 +11,7 @@ DSE is a separate Windows process. The optional Mac wrapper prepares the same pl
 | Game changes | play_queue.go, mutation.go, actions.go | Recheck live targets. Report results before charging a cost. |
 | Interface | hud_windows.go, hotbar_windows.go, panel_windows.go | Keep in-game surfaces separate from the companion window. Restore temporary abilities. |
 | Objects and movement | objects.go, object_rays.go, pursuit_live.go | Validate placement and test each supported collision and targeting path. |
-| Storage | bookcase_transfer.go, bookcase_carry.go | Keep the identity, contents and location of a case consistent. |
+| Storage | container_transfer.go, container_carry.go | Keep the identity, contents and location of a container consistent. |
 | Persistence | identity.go, storage.go, backup.go, restore.go | Match complete saves and checkpoints. Preserve displaced data during recovery. |
 
 ## Follow a request

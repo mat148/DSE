@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func (s *bookService) hide() {
+func (s *storageService) hide() {
 	s.pending, s.loaded, s.mapHits = nil, nil, nil
 	s.ui.hide()
 	s.blocked = false
@@ -18,19 +18,19 @@ func (s *bookService) hide() {
 // When this is the only HUD mod the normal dungeon should not pay for a
 // frame hook. Install on entry, retire each hook on its next single-step on
 // exit, and leave shared HUD sites alone if another mod still needs them.
-func (d *session) scheduleBookcase(inside bool) error {
+func (d *session) scheduleContainer(inside bool) error {
 	p := d.play
 	if inside == p.inPocket {
 		return nil
 	}
 	p.inPocket = inside
-	d.book.hide()
+	d.storage.hide()
 	if !inside {
 		return nil
 	}
 	return d.pauseDisplay(func() error {
 		for i, site := range gameSites {
-			if (hudSite(site.handler) || site.handler == bookQueue) && !d.installed[i] && d.wants(site) {
+			if (hudSite(site.handler) || site.handler == storageQueue) && !d.installed[i] && d.wants(site) {
 				if err := d.change(i, true); err != nil {
 					return err
 				}
@@ -40,7 +40,7 @@ func (d *session) scheduleBookcase(inside bool) error {
 	})
 }
 
-func (s *bookService) swallowRelease(regs *[179]uint32) bool {
+func (s *storageService) swallowRelease(regs *[179]uint32) bool {
 	if byte(regs[43]) == 6 && byte(regs[43]>>16) == 1 && s.ui.held {
 		s.ui.held = false
 		regs[43] &= 0xffffff00
@@ -49,13 +49,13 @@ func (s *bookService) swallowRelease(regs *[179]uint32) bool {
 	return false
 }
 
-func (d *session) bookScreen() image.Point {
+func (d *session) storageScreen() image.Point {
 	return image.Pt(int(field(d.hud.header[:], 8)), int(field(d.hud.header[:], 12)))
 }
 
-func (d *session) bookBlit(pt image.Point, img *image.RGBA) error {
+func (d *session) storageBlit(pt image.Point, img *image.RGBA) error {
 	bounds := img.Rect.Add(pt)
-	rect := bounds.Intersect(image.Rectangle{Max: d.bookScreen()})
+	rect := bounds.Intersect(image.Rectangle{Max: d.storageScreen()})
 	if rect.Empty() {
 		return nil
 	}
@@ -68,34 +68,34 @@ func (d *session) bookBlit(pt image.Point, img *image.RGBA) error {
 	return d.blitPixels(at, rect.Dx(), img.Pix, true)
 }
 
-func (d *session) drawBookPanel() error {
-	s := &d.book
+func (d *session) drawStoragePanel() error {
+	s := &d.storage
 	u := &s.ui
 	if u.snapshot == nil || s.blocked {
 		return nil
 	}
-	if u.page == bookStorage && (s.loaded != u.snapshot || s.viewing != u.focus) {
-		s.art.loadIcons(u.snapshot, d.p.read, u.focus)
+	if u.page == storageOpenWindow && (s.loaded != u.snapshot || s.viewing != u.focus) {
+		s.art.loadIcons(u.snapshot, d.p.read)
 		s.loaded, s.viewing = u.snapshot, u.focus
 	}
-	screen := d.bookScreen()
+	screen := d.storageScreen()
 	for _, w := range u.behind {
 		w.cursor = u.cursor
 		w.frame(&s.art, screen, nil, s.pending != nil)
-		if err := d.paintCase(w); err != nil {
+		if err := d.paintContainer(w); err != nil {
 			return err
 		}
 	}
 	u.frame(&s.art, screen, s.mapHits, s.pending != nil)
-	if err := d.paintCase(u); err != nil {
+	if err := d.paintContainer(u); err != nil {
 		return err
 	}
-	if !u.compact() || u.overCase(u.cursor) {
+	if u.overContainer(u.cursor) {
 		return nil
 	}
 	var grid image.Rectangle
 	if s.inventory {
-		grid = bookGrid(screen)
+		grid = storageGrid(screen)
 	}
 	if u.cursor.In(grid) || s.covered(u.cursor) {
 		return nil
@@ -107,14 +107,14 @@ func (d *session) drawBookPanel() error {
 	return d.drawHoverTip(name, u.cursor)
 }
 func (d *session) drawHoverTip(name string, cursor image.Point) error {
-	s := &d.book
-	screen := d.bookScreen()
+	s := &d.storage
+	screen := d.storageScreen()
 	width := min(screen.X, max(148, len(name)*11+16))
 	if s.tipName != name || s.tip.Rect.Dx() != width {
-		c := &bookCanvas{bookArt: &s.art, img: image.NewRGBA(image.Rect(0, 0, width, 30))}
+		c := &storageCanvas{storageArt: &s.art, img: image.NewRGBA(image.Rect(0, 0, width, 30))}
 		c.fill(0, 0, width, 30, 0x271b18)
-		c.edge(0, 0, width, 30, bookGold, bookBrass)
-		c.label(7, 21, width-14, name, c.text, bookGold, 0)
+		c.edge(0, 0, width, 30, storageGold, storageBrass)
+		c.label(7, 21, width-14, name, c.text, storageGold, 0)
 		s.tip, s.tipName = c.img, name
 	}
 	pt := cursor.Add(image.Pt(16, -37))
@@ -124,21 +124,18 @@ func (d *session) drawHoverTip(name string, cursor image.Point) error {
 	if pt.X+width > screen.X {
 		pt.X = max(0, cursor.X-width-9)
 	}
-	return d.bookBlit(pt, s.tip)
+	return d.storageBlit(pt, s.tip)
 }
-func (d *session) paintCase(u *bookUI) error {
-	if u.rect.Empty() || !u.rect.In(image.Rectangle{Max: d.bookScreen()}) {
+func (d *session) paintContainer(u *storageUI) error {
+	if u.rect.Empty() || !u.rect.In(image.Rectangle{Max: d.storageScreen()}) {
 		return nil
 	}
 	at := uintptr(uintAt(d.hud.header[:], 20)) + uintptr(u.rect.Min.Y*d.hud.pitch+u.rect.Min.X*4)
-	if u.compact() {
-		return d.blitPixels(at, u.rect.Dx(), u.paint.Pix, true)
-	}
-	return d.blitUI(at, u.rect.Dx(), u.screenPixels())
+	return d.blitPixels(at, u.rect.Dx(), u.paint.Pix, true)
 }
 
 // Read the same origins and surface sizes as the game's panel hit tests.
-func (s *bookService) readPanels(r reader, native bool) bool {
+func (s *storageService) readPanels(r reader, native bool) bool {
 	var flags [0x13c]byte
 	s.panels = [2]image.Rectangle{}
 	if r(0x6037b0, flags[:]) != nil {
@@ -164,10 +161,12 @@ func (s *bookService) readPanels(r reader, native bool) bool {
 	}
 	return true
 }
-func (s *bookService) covered(pt image.Point) bool { return pt.In(s.panels[0]) || pt.In(s.panels[1]) }
+func (s *storageService) covered(pt image.Point) bool {
+	return pt.In(s.panels[0]) || pt.In(s.panels[1])
+}
 
-func (d *session) handleBooks(site uint32, regs *[179]uint32, inventory bool) (bool, error) {
-	s, p, r := &d.book, d.play, reader(d.p.read)
+func (d *session) handleStorage(site uint32, regs *[179]uint32, inventory bool) (bool, error) {
+	s, p, r := &d.storage, d.play, reader(d.p.read)
 	s.inventory = inventory
 	u := &s.ui
 	room := p.hud.world.Load()
@@ -183,14 +182,14 @@ func (d *session) handleBooks(site uint32, regs *[179]uint32, inventory bool) (b
 		s.hide()
 		return site == hudInput && s.swallowRelease(regs), nil
 	}
-	if (inventory || hand != 0) && !p.capture.nativeStorage() || !s.readPanels(r, p.capture.nativeStorage()) {
+	if (inventory || hand != 0) && !p.capture.hasStorage() || !s.readPanels(r, p.capture.hasStorage()) {
 		if !s.blocked {
 			s.pending, s.mapHits, u.atPress = nil, nil, nil
 			u.behind = nil
-			u.show(bookRoom, mapTile{})
+			u.show(storageRoom, mapTile{})
 			s.blocked = true
 		}
-		if site == bookDraw && u.snapshot != nil && u.snapshot.w.area == m {
+		if site == storageDraw && u.snapshot != nil && u.snapshot.w.area == m {
 			return true, d.drawFurniture(r)
 		}
 		return site == hudInput && s.swallowRelease(regs), nil
@@ -201,16 +200,16 @@ func (d *session) handleBooks(site uint32, regs *[179]uint32, inventory bool) (b
 	if s.pending != nil && time.Since(s.since) > 30*time.Second {
 		s.cancel("Confirmation expired. Nothing moved.")
 	}
-	if site == bookFront {
+	if site == storageFront {
 		if u.snapshot != nil && u.snapshot.w.area == m && u.snapshot.w.player == p.player {
 			return true, d.foreground(r)
 		}
 		return true, nil
 	}
 	if site == hudInput {
-		return d.bookInput(regs)
+		return d.storageInput(regs)
 	}
-	if site != bookDraw {
+	if site != storageDraw {
 		return false, nil
 	}
 	s.mapHits = s.mapHits[:0]
@@ -221,12 +220,12 @@ func (d *session) handleBooks(site uint32, regs *[179]uint32, inventory bool) (b
 		return true, nil
 	}
 	// Native Sort can rearrange the backpack without spending a turn.
-	grid := bookGrid(d.bookScreen())
+	grid := storageGrid(d.storageScreen())
 	changed := false
 	if inventory && u.snapshot != nil && u.cursor.In(grid) {
 		pt := u.cursor.Sub(grid.Min)
 		i := beltSlots + pt.Y/34*8 + pt.X/34
-		ptr, err := r.word(bookSlot(p.player, i))
+		ptr, err := r.word(storageSlot(p.player, i))
 		changed = err == nil && ptr != u.snapshot.bag[i].ptr
 	}
 	if changed || u.snapshot == nil || u.snapshot.hand.ptr != hand || u.snapshot.w.area != m || u.snapshot.w.clock != int32(clock) || u.snapshot.selected != selected {
@@ -238,20 +237,19 @@ func (d *session) handleBooks(site uint32, regs *[179]uint32, inventory bool) (b
 			s.hide()
 			return true, nil
 		}
-		b, err := r.bookcases(w, p.catalog)
-		recipes := p.capture.bookRecipes()
-		if err != nil || len(recipes) == 0 {
+		b, err := r.storageWorldView(w, p.catalog)
+		if err != nil || !p.capture.hasStorage() {
 			s.hide()
 			s.refresh = time.Now().Add(time.Second / 4)
 			return true, nil
 		}
-		u.setWorld(b, recipes)
+		u.setWorld(b)
 	}
 	return true, d.drawFurniture(r)
 }
 
-func (d *session) bookInput(regs *[179]uint32) (bool, error) {
-	s, r := &d.book, reader(d.p.read)
+func (d *session) storageInput(regs *[179]uint32) (bool, error) {
+	s, r := &d.storage, reader(d.p.read)
 	u := &s.ui
 	kind := byte(regs[43])
 	if kind < 2 || kind > 6 {
@@ -268,13 +266,13 @@ func (d *session) bookInput(regs *[179]uint32) (bool, error) {
 				mods, _ := r.word(uintptr(regs[49]) + 0x24)
 				u.editKey(key, mods&3 != 0)
 				if u.saveName {
-					d.renameCase(r)
+					d.renameContainer(r)
 				}
 			}
 			eat()
 			return true, nil
 		}
-		if key == 27 && (u.page != bookRoom || u.escape || s.pending != nil) {
+		if key == 27 && (u.page != storageRoom || u.escape || s.pending != nil) {
 			if !u.escape {
 				if s.pending != nil {
 					s.cancel("Cancelled. Nothing moved.")
@@ -286,9 +284,6 @@ func (d *session) bookInput(regs *[179]uint32) (bool, error) {
 			return true, nil
 		}
 		// Leave inventory, movement and other native shortcuts intact.
-		if !u.compact() && u.page != bookRoom && s.pending == nil {
-			u.show(bookRoom, mapTile{})
-		}
 		return false, nil
 	}
 	if u.snapshot == nil {
@@ -305,19 +300,19 @@ func (d *session) bookInput(regs *[179]uint32) (bool, error) {
 		return false, nil
 	}
 	if byte(regs[43]>>16) != 1 {
-		if u.overCase(pt) || !u.compact() && u.page != bookRoom {
+		if u.overContainer(pt) {
 			eat()
 			return true, nil
 		}
 		return false, nil
 	}
-	if !u.held && !u.overCase(pt) && s.covered(pt) {
+	if !u.held && !u.overContainer(pt) && s.covered(pt) {
 		return false, nil
 	}
 	page := u.page
 	used, q := u.mouse(pt, kind == 5, s.pending != nil)
 	if u.saveName {
-		d.renameCase(r)
+		d.renameContainer(r)
 	}
 	if !used {
 		return false, nil
@@ -325,8 +320,8 @@ func (d *session) bookInput(regs *[179]uint32) (bool, error) {
 	if s.pending != nil && u.page != page {
 		s.cancel("Cancelled. Nothing moved.")
 	}
-	if q.kind != bookNone {
-		if err := d.bookPending(q, regs); err != nil {
+	if q.kind != storageNone {
+		if err := d.storagePending(q, regs); err != nil {
 			return true, err
 		}
 	}
@@ -337,30 +332,30 @@ func (d *session) bookInput(regs *[179]uint32) (bool, error) {
 	return true, nil
 }
 
-type bookCamera struct {
+type storageCamera struct {
 	tile   int
 	origin image.Point
 }
 
-func (r reader) bookCamera() (bookCamera, bool) {
+func (r reader) storageCamera() (storageCamera, bool) {
 	var scroll [0xe0]byte
 	var scale [12]byte
 	if r(0x605528, scroll[:]) != nil || r(0x5ff9a4, scale[:]) != nil {
-		return bookCamera{}, false
+		return storageCamera{}, false
 	}
 	step := int(field(scale[:], 0))
 	if (step != 32 && step != 64) || field(scale[:], 8) != int32(step) {
-		return bookCamera{}, false
+		return storageCamera{}, false
 	}
 	x, y := int(field(scroll[:], 0x60)), int(field(scroll[:], 0x54))
 	dx, dy := int(field(scroll[:], 0xdc)), int(field(scroll[:], 0))
 	if x < -256 || x > 256 || y < -256 || y > 256 || dx < -8192 || dx > 8192 || dy < -8192 || dy > 8192 {
-		return bookCamera{}, false
+		return storageCamera{}, false
 	}
-	return bookCamera{step, image.Pt(-x*step-dx, -y*step-dy)}, true
+	return storageCamera{step, image.Pt(-x*step-dx, -y*step-dy)}, true
 }
 
-func (c bookCamera) tileRect(at mapTile) image.Rectangle {
+func (c storageCamera) tileRect(at mapTile) image.Rectangle {
 	x, y := int(at.x)*c.tile+c.origin.X, int(at.y)*c.tile+c.origin.Y
 	return image.Rect(x, y, x+c.tile, y+c.tile)
 }
@@ -368,21 +363,21 @@ func (c bookCamera) tileRect(at mapTile) image.Rectangle {
 // Draw on top of the floor before the native entity, fog and UI passes.
 // Use the floor square for hit testing even when the sprite overlaps the next row.
 func (d *session) drawFurniture(r reader) error {
-	s := &d.book
+	s := &d.storage
 	u, b := &s.ui, s.ui.snapshot
-	cam, ok := r.bookCamera()
+	cam, ok := r.storageCamera()
 	if !ok {
 		return nil
 	}
-	screen := d.bookScreen()
+	screen := d.storageScreen()
 	visible := image.Rect(0, 0, screen.X, screen.Y-106)
-	if u.compact() && !s.blocked && b.hand.fixture() && b.hand.canUse() {
+	if !s.blocked && b.hand.fixture() && b.hand.canUse() {
 		for _, t := range b.free {
 			rect := cam.tileRect(t)
-			if !rect.In(visible) || rect.Overlaps(image.Rect(screen.X-310, 0, screen.X, 310)) || s.inventory && rect.Overlaps(bookPackBounds(screen)) {
+			if !rect.In(visible) || rect.Overlaps(image.Rect(screen.X-310, 0, screen.X, 310)) || s.inventory && rect.Overlaps(storagePackBounds(screen)) {
 				continue
 			}
-			s.mapHits = append(s.mapHits, bookHit{rect, bookTarget{action: bookDropTile, tile: t}})
+			s.mapHits = append(s.mapHits, storageHit{rect, storageTarget{action: storageDropTile, tile: t}})
 		}
 	}
 	for _, at := range u.order {
@@ -392,93 +387,63 @@ func (d *session) drawFurniture(r reader) error {
 			continue
 		}
 		// Claim occupied tiles even while carrying an item. Otherwise
-		// the native drop lands underneath the shelf. Only a subsequent
+		// the native drop lands underneath the container. Only a subsequent
 		// slot click may request a deposit.
-		if (u.page == bookRoom || u.compact()) && !s.blocked {
+		if !s.blocked {
 			hit := rect.Intersect(visible)
-			if (hit.Min.X >= screen.X-310 && hit.Min.Y < 310) || s.inventory && hit.Overlaps(bookPackBounds(screen)) {
+			if (hit.Min.X >= screen.X-310 && hit.Min.Y < 310) || s.inventory && hit.Overlaps(storagePackBounds(screen)) {
 				continue
 			}
-			s.mapHits = append(s.mapHits, bookHit{hit, bookTarget{action: bookOpen, tile: at}})
+			s.mapHits = append(s.mapHits, storageHit{hit, storageTarget{action: storageOpen, tile: at}})
 		}
-		hot := u.hot.action == bookOpen && u.hot.tile == at && !u.overCase(u.cursor)
-		if err := d.bookBlit(pt, s.art.stamp(cam.tile, len(b.cases[at].items), hot)); err != nil {
+		hot := u.hot.action == storageOpen && u.hot.tile == at && !u.overContainer(u.cursor)
+		if err := d.storageBlit(pt, s.art.stamp(cam.tile, len(b.containers[at].items), hot)); err != nil {
 			return err
 		}
 	}
 	if u.groundReady() && !s.blocked {
 		for t := range b.loose {
 			rect := cam.tileRect(t)
-			if rect.In(visible) && !(s.inventory && rect.Overlaps(bookPackBounds(screen))) && (rect.Min.X < screen.X-310 || rect.Min.Y >= 310) {
-				s.mapHits = append(s.mapHits, bookHit{rect, bookTarget{action: bookGround, tile: t}})
+			if rect.In(visible) && !(s.inventory && rect.Overlaps(storagePackBounds(screen))) && (rect.Min.X < screen.X-310 || rect.Min.Y >= 310) {
+				s.mapHits = append(s.mapHits, storageHit{rect, storageTarget{action: storageGround, tile: t}})
 			}
-		}
-	}
-	if !u.placing() {
-		return nil
-	}
-	for _, t := range b.free {
-		rect := cam.tileRect(t)
-		if !rect.In(visible) {
-			continue
-		}
-		target := bookTarget{action: bookTile, tile: t}
-		s.mapHits = append(s.mapHits, bookHit{rect, target})
-		dim := cam.tile
-		overlay := &bookCanvas{img: image.NewRGBA(image.Rect(0, 0, dim, dim))}
-		if u.hot == target {
-			overlay.art(s.art.shelf(0), dim/4, dim/6, dim/2, dim*2/3)
-			overlay.edge(3, 3, dim-6, dim-6, bookMint, bookMint)
-		} else {
-			overlay.fill(dim/2-1, dim/2-6, 3, 13, bookGold)
-			overlay.fill(dim/2-6, dim/2-1, 13, 3, bookGold)
-		}
-		overlay.edge(1, 1, dim-2, dim-2, bookDark, bookDark)
-		overlay.edge(2, 2, dim-4, dim-4, bookGold, bookGold)
-		for _, x := range []int{4, dim - 5} {
-			for _, y := range []int{4, dim - 5} {
-				overlay.stud(x, y)
-			}
-		}
-		if e := d.bookBlit(rect.Min, overlay.img); e != nil {
-			return e
 		}
 	}
 	return nil
 }
 
-func (d *session) renameCase(r reader) {
-	u := &d.book.ui
+func (d *session) renameContainer(r reader) {
+	u := &d.storage.ui
 	u.saveName, u.editing, u.dirty = false, false, true
 	u.notice = "Name unchanged."
-	if u.snapshot == nil || u.snapshot.cases[u.focus] == nil || d.book.pending != nil {
+	if u.snapshot == nil || u.snapshot.containers[u.focus] == nil || d.storage.pending != nil {
 		return
 	}
 	w, e := r.worldView()
 	if e != nil || w.player != u.snapshot.w.player || w.area != u.snapshot.w.area {
 		return
 	}
-	b, e := r.bookcases(w, d.play.catalog)
-	if e != nil || b.cases[u.focus] == nil || b.cases[u.focus].wood != u.snapshot.cases[u.focus].wood {
+	b, e := r.storageWorldView(w, d.play.catalog)
+	if e != nil || b.containers[u.focus] == nil || b.containers[u.focus].carrier != u.snapshot.containers[u.focus].carrier {
 		return
 	}
-	sh := b.cases[u.focus]
+	sh := b.containers[u.focus]
 	name := strings.TrimSpace(u.draft)
 	if len(name) > 11 || strings.Contains(name, "#") {
 		return
 	}
-	words, e := r.titleChanges(sh.wood, name)
-	if e != nil || changeBookWords(r, d.writeStat, words) != nil {
+	words, e := r.titleChanges(sh.carrier, name)
+	if e != nil || changeStorageWords(r, d.writeStat, words) != nil {
 		return
 	}
-	sh.wood.title = name
-	u.setWorld(b, u.recipes)
+	sh.carrier.title = name
+	u.setWorld(b)
 	u.notice = ""
 }
 
 // Dredmor quick-equips on right click even for the slotless sleeve
 // category. Check the live backpack and its back-reference on every floor.
-func (d *session) guardBookEquip(r reader, regs *[179]uint32) bool {
+func (d *session) guardStorageEquip(r reader, regs *[179]uint32) bool {
 	flags, e := r.word(playerSlot + 0x78)
 	if e != nil || flags>>24 == 0 {
 		return false
@@ -492,24 +457,24 @@ func (d *session) guardBookEquip(r reader, regs *[179]uint32) bool {
 	if e != nil || r(0x5ff088, pos[:]) != nil {
 		return false
 	}
-	index := bookBagHit(int(xy&65535)-int(field(pos[:], 0)), int(xy>>16)-int(field(pos[:], 4)), large != 0)
+	index := storageBagHit(int(xy&65535)-int(field(pos[:], 0)), int(xy>>16)-int(field(pos[:], 4)), large != 0)
 	if index < 0 {
 		return false
 	}
-	ptr, e := r.word(bookSlot(d.play.player, index))
+	ptr, e := r.word(storageSlot(d.play.player, index))
 	if e != nil || !valid(ptr) {
 		return false
 	}
-	it, e := r.bookObject(ptr, d.play.catalog, 0)
+	it, e := r.storageObject(ptr, d.play.catalog, 0)
 	return e == nil && it.fixture() && it.bagIndex(index)
 }
 
-// Repaint only shelves south of the player after the entity pass. Keep
-// the north row in the floor pass so the hero covers those shelves.
+// Repaint only containers south of the player after the entity pass. Keep
+// the north row in the floor pass so the hero covers those containers.
 func (d *session) foreground(r reader) error {
-	s := &d.book
+	s := &d.storage
 	b := s.ui.snapshot
-	cam, ok := r.bookCamera()
+	cam, ok := r.storageCamera()
 	if !ok {
 		return nil
 	}
@@ -517,8 +482,8 @@ func (d *session) foreground(r reader) error {
 		if t.y <= b.w.y || t.y > b.w.y+2 || t.x < b.w.x-1 || t.x > b.w.x+1 {
 			continue
 		}
-		hot := s.ui.hot.action == bookOpen && s.ui.hot.tile == t && !s.ui.overCase(s.ui.cursor)
-		if err := d.bookBlit(cam.tileRect(t).Min.Sub(image.Pt(0, cam.tile)), s.art.stamp(cam.tile, len(b.cases[t].items), hot)); err != nil {
+		hot := s.ui.hot.action == storageOpen && s.ui.hot.tile == t && !s.ui.overContainer(s.ui.cursor)
+		if err := d.storageBlit(cam.tileRect(t).Min.Sub(image.Pt(0, cam.tile)), s.art.stamp(cam.tile, len(b.containers[t].items), hot)); err != nil {
 			return err
 		}
 	}

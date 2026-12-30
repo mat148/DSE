@@ -30,8 +30,26 @@ type modEntry struct {
 	folder  bool
 }
 
-func (e modEntry) hasPeaceChoice() bool {
-	return e.valid() && slices.Contains(e.pkg.Permissions, peacePermission)
+// A player override belongs to a capability. Never infer it from a package ID.
+type capabilityPreference struct {
+	label string
+	field func(*choices) *bool
+}
+
+var playerOverrides = map[string]capabilityPreference{
+	peacePermission: {"Allow random peaceful monsters", func(c *choices) *bool { return &c.AllowRandomPeace }},
+}
+
+// The details pane has one checkbox. Select it in manifest order.
+func (e modEntry) preference() (capabilityPreference, bool) {
+	if e.valid() {
+		for _, permission := range e.pkg.Permissions {
+			if pref, ok := playerOverrides[permission]; ok {
+				return pref, true
+			}
+		}
+	}
+	return capabilityPreference{}, false
 }
 func (e modEntry) valid() bool { return e.problem == "" && e.pkg.ID != "" }
 
@@ -94,7 +112,7 @@ func parseMod(file string, metadata, source []byte) (modPackage, error) {
 	if !modID.MatchString(p.ID) || !plain(p.Name, 72) || !plain(p.Version, 36) || p.Description != "" && !plain(p.Description, 384) {
 		return p, errors.New("check the mod ID, name, version, author and description")
 	}
-	known := map[string]bool{objectGrant: true, containerPermission: true, bookPermission: true, "monster.pursuit": true, visionPermission: true, peacePermission: true, "ui.hud": true, "ui.panel": true, "ui.hotbar": true}
+	known := map[string]bool{objectGrant: true, containerPermission: true, "monster.pursuit": true, visionPermission: true, peacePermission: true, "ui.hud": true, "ui.panel": true, "ui.hotbar": true}
 	for _, perm := range permissions {
 		known[perm] = true
 	}
@@ -337,7 +355,7 @@ func (c choices) pick(entries []modEntry) ([]modPackage, error) {
 	}
 	storage := ""
 	for _, p := range picked {
-		if slices.Contains(p.Permissions, bookPermission) || slices.Contains(p.Permissions, containerPermission) {
+		if slices.Contains(p.Permissions, containerPermission) {
 			if storage != "" {
 				return nil, fmt.Errorf("only one portable storage provider is supported: %s and %s", storage, p.ID)
 			}

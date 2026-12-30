@@ -148,7 +148,7 @@ func TestContainerArtwork(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	if !new(bookRule).appearance(p, "ui/skin.png", "dungeon/box.png") || new(bookRule).appearance(p, "dungeon/box.png", "") || new(bookRule).appearance(p, "", "../fixture.spr") {
+	if !new(storageRule).appearance(p, "ui/skin.png", "dungeon/box.png") || new(storageRule).appearance(p, "dungeon/box.png", "") || new(storageRule).appearance(p, "", "../fixture.spr") {
 		t.Fatal("art validation")
 	}
 }
@@ -173,7 +173,7 @@ func TestContentCarrierOwnership(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer m.close()
-	if m.books == nil || m.books.label != "Locker" {
+	if m.storageRule == nil || m.storageRule.label != "Locker" {
 		t.Fatal("missing container")
 	}
 }

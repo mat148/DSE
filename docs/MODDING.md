@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.40.0-alpha.5 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.40.0-alpha.6 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -344,7 +344,7 @@ For example, put the following in content/spellDB.xml to register a spell in the
 
 Request `storage.container` and call `dse.container("Locker", "ui/locker.png", "dungeon/locker.png")` once at load time. Supply a unique nonstacking item named `Locker (Unlabeled)` with `<armour level="1" type="sleeve"/>`. The label takes 4–8 bytes to fit the native tooltip buffer. Use a 320×310 panel and 32×64 world PNG from the same package. The world sprite can also reference an installed four-frame 32×64 dungeon SPR. Pass empty strings for default artwork. The mod chooses its own item, recipe, label and artwork. One storage provider may be active at a time.
 
-Players place containers in the Pocket Dimension and move stacks through the 48-slot interface. Contents remain in the game save. The old `storage.bookcase` permission and `dse.bookcase(label)` remain for legacy API 1 scripts. New packages should use the generic API.
+Players place containers in the Pocket Dimension and move stacks through the 48-slot interface. Contents remain in the game save. Alpha.6 removes the legacy storage permission, label-only registration and ingredient-based crafting fallback. Upgrade older packages to declare their own item and recipe before loading a campaign. Keep an independent backup and use the previous compatible build for saves with legacy ingredient markers. No automatic marker conversion is provided.
 
 The engine uses signed depth -2 for this room. Lua reports floor -1 because the API adds one to depth. Scripts expecting only positive dungeon floors should skip special areas. The storage interface is independent of `ui.hud` and the standard crafting menu. Test transfers in a live game.
 
@@ -372,7 +372,7 @@ Use IDs starting with an ASCII letter followed by letters, digits, periods, hyph
 
 Limits are 16 sprites, eight saved objects and 64 object operations per callback per mod, with up to 32 objects drawn on one floor. Each placement uses one of the mod's 64 data keys. The DSE.object. prefix is reserved. Use dse.set for other persistent values. Failed callbacks discard their edits. Animation uses real time and does not consume turns. Phase is not saved.
 
-A solid base blocks ordinary ground movement and idle monsters’ direct sight checks while DSE is active. Opening the object (solid=false) clears both effects. Only the base matters, regardless of the PNG. A monster already chasing the player can detour. These checks work with or without Smarter Monsters.
+A solid base blocks ordinary ground movement and idle monsters’ direct sight checks while DSE is active. Opening the object (solid=false) clears both effects. Only the base matters, regardless of the PNG. A monster already chasing the player can detour. These checks work independently of monster AI mods. The launcher offers player overrides according to the permissions a package requests.
 
 DSE checks nearby active ground pursuits against the current object scene. A bounded four-direction search can add up to 12 steps for a detour within 24 Manhattan tiles of the player. It considers objects within 12 tiles of the monster. Dredmor still resolves movement and combat.
 

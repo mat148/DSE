@@ -18,27 +18,27 @@ type gameSite struct {
 
 const deathFlag = 0x59ab06
 
-const bookWalk = 0x4861f2
-const bookFront = 0x48987d
+const storageWalk = 0x4861f2
+const storageFront = 0x48987d
 const (
-	bookHover    = 0x47681a
-	bookWorldTip = 0x4f3d60
-	bookCategory = 0x45cdc2
-	bookCaption  = 0x45cf14
+	storageHover    = 0x47681a
+	storageWorldTip = 0x4f3d60
+	storageCategory = 0x45cdc2
+	storageCaption  = 0x45cf14
 )
 
-func bookTipSite(id uint32) bool {
-	return id == bookHover || id == bookWorldTip || id == bookCategory || id == bookCaption
+func storageTipSite(id uint32) bool {
+	return id == storageHover || id == storageWorldTip || id == storageCategory || id == storageCaption
 }
 
-const bookName = 0x418d8e
+const storageName = 0x418d8e
 
 // Compose just before the native cursor and tooltip passes.
 const hudPresent = 0x4f584d
 const hudInput = 0x4e7034
 
 func hudSite(id uint32) bool {
-	return bookTipSite(id) || id == hudPresent || id == hudInput || id == bookFront || id == bookDraw || id == bookName || id == bookWalk
+	return storageTipSite(id) || id == hudPresent || id == hudInput || id == storageFront || id == storageDraw || id == storageName || id == storageWalk
 }
 
 var gameSites = [...]gameSite{
@@ -90,15 +90,15 @@ var gameSites = [...]gameSite{
 	{pickerDraw, pickerDraw, "\x33\xdb", "skill_picker_draw"},
 	{pickerClick, pickerClick, "\x8b\x6c\x24\x50", "skill_picker_click"},
 	{hudPresent, hudPresent, "\x80\x3d\x85\xf0\x5f\x00\x00", "HUD present"},
-	{bookWalk, bookWalk, "\x80\xf9\x01", "bookcase walk check"},
-	{bookName, bookName, "\x8b\xc6", "bookcase display name"},
-	{bookHover, bookHover, "\x8b\xf0", "backpack hover"},
-	{bookWorldTip, bookWorldTip, "\x55", "world tooltip"},
-	{bookCategory, bookCategory, "\x83\xf8\x02", "bookcase category"},
-	{bookCaption, bookCaption, "\x6a\x00", "storage caption"},
-	{bookFront, bookFront, "\x8b\x8c\x24\xf0\x00\x00\x00", "bookcase foreground"},
-	{bookDraw, bookDraw, "\x8d\x54\x24\x40", "bookcase furniture"},
-	{bookQueue, bookQueue, "\x3b\xf0", "bookcase transfer"},
+	{storageWalk, storageWalk, "\x80\xf9\x01", "storage walk check"},
+	{storageName, storageName, "\x8b\xc6", "storage display name"},
+	{storageHover, storageHover, "\x8b\xf0", "backpack hover"},
+	{storageWorldTip, storageWorldTip, "\x55", "world tooltip"},
+	{storageCategory, storageCategory, "\x83\xf8\x02", "storage category"},
+	{storageCaption, storageCaption, "\x6a\x00", "storage caption"},
+	{storageFront, storageFront, "\x8b\x8c\x24\xf0\x00\x00\x00", "storage foreground"},
+	{storageDraw, storageDraw, "\x8d\x54\x24\x40", "storage furniture"},
+	{storageQueue, storageQueue, "\x3b\xf0", "storage transfer"},
 	{hudInput, hudInput, "\x0f\xb6\xc1", "HUD input"},
 	{pursuitFound, pursuitFound, "\x83\xc4\x24", "monster search result"},
 	{pursuitX, pursuitX, "\x3b\xc1", "monster pursuit X"},

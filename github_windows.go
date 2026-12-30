@@ -66,7 +66,7 @@ func (a *manager) gitButtons() {
 	e, ok := a.selected()
 	busy := a.git.result != nil
 	if busy {
-		for _, id := range []uintptr{uiStart, uiSteam, uiToggle, uiRestore, uiImport, uiRefresh, uiRandomPeace, uiList} {
+		for _, id := range []uintptr{uiStart, uiSteam, uiToggle, uiRestore, uiImport, uiRefresh, uiPreference, uiList} {
 			enable(a.controls[id], false)
 		}
 	} else {

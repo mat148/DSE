@@ -23,18 +23,18 @@ const safeLua = rt.ComplyCpuSafe | rt.ComplyMemSafe | rt.ComplyTimeSafe | rt.Com
 const vmBudget = 32 << 20
 
 type luaMod struct {
-	owner     *scriptHost
-	sprites   map[string]spritePair
-	pkg       modPackage
-	pursuit   *pursuitRule
-	awareness *awarenessRule
-	books     *bookRule
-	r         *rt.Runtime
-	handlers  map[string][]rt.Value
-	total     uint64
-	current   *callback
-	widgets   []widget
-	abilities []ability
+	owner       *scriptHost
+	sprites     map[string]spritePair
+	pkg         modPackage
+	pursuit     *pursuitRule
+	awareness   *awarenessRule
+	storageRule *storageRule
+	r           *rt.Runtime
+	handlers    map[string][]rt.Value
+	total       uint64
+	current     *callback
+	widgets     []widget
+	abilities   []ability
 }
 type callback struct {
 	objectCalls int
@@ -65,7 +65,7 @@ func shortText(s string, limit int) string {
 func (m *luaMod) close() {
 	m.pursuit.stop()
 	m.awareness.stop()
-	m.books.stop()
+	m.storageRule.stop()
 	m.closeVM()
 }
 func (m *luaMod) closeVM() {
@@ -105,7 +105,7 @@ func loadScript(p modPackage) (*luaMod, error) {
 var luaBindings = map[string]int{
 	"sprite_png": 2, "object_info": 3, "place_wide_object": 7, "sprite": 3, "place_object": 6, "object": 1, "remove_object": 1,
 	"on": 2, "pursuit": 1, "log": 1, "get": 1, "set": 2,
-	"container": 3, "bookcase": 2, "correct_facing": 0, "prevent_random_peace": 0,
+	"container": 3, "correct_facing": 0, "prevent_random_peace": 0,
 	"player": 0, "monsters": 0, "actor": 1,
 	"inventory": 0, "equipment": 0, "item": 1, "statuses": 0,
 	"linked": 0, "can_cast": 1,
@@ -147,7 +147,7 @@ func (m *luaMod) initialize(p modPackage) (*luaMod, error) {
 				table, field = ui, name[3:]
 			}
 			fn := r.SetEnvGoFunc(table, field, func(t *rt.Thread, c *rt.GoCont) (rt.Cont, error) {
-				if (c.NArgs() != n && !(name == "bookcase" && c.NArgs() == 1)) || len(c.Etc()) != 0 {
+				if c.NArgs() != n || len(c.Etc()) != 0 {
 					return nil, fmt.Errorf("dse.%s expects %d arguments", name, n)
 				}
 				r.RequireCPU(20)
@@ -163,7 +163,7 @@ func (m *luaMod) initialize(p modPackage) (*luaMod, error) {
 		if _, err = rt.Call1(r.MainThread(), rt.FunctionValue(main)); err != nil {
 			return err
 		}
-		if len(m.handlers) == 0 && m.pursuit == nil && m.awareness == nil && m.books == nil && len(m.pkg.content) == 0 {
+		if len(m.handlers) == 0 && m.pursuit == nil && m.awareness == nil && m.storageRule == nil && len(m.pkg.content) == 0 {
 			return errors.New("main.lua registered no events")
 		}
 		return nil
@@ -180,7 +180,7 @@ func (m *luaMod) deliver(ev object, frame *gameFrame, data modValues) (modValues
 	if m.total >= vmBudget {
 		widgets, abilities := m.widgets, m.abilities
 		// The game thread keeps the original registration through VM recycling.
-		rule, awareness, books := m.pursuit, m.awareness, m.books
+		rule, awareness, storageRule := m.pursuit, m.awareness, m.storageRule
 		m.closeVM()
 		owner := m.owner
 		_, err := m.initialize(m.pkg)
@@ -189,16 +189,16 @@ func (m *luaMod) deliver(ev object, frame *gameFrame, data modValues) (modValues
 		if err != nil {
 			rule.stop()
 			awareness.stop()
-			books.stop()
+			storageRule.stop()
 			return nil, scriptOutput{}, err
 		}
-		if rule.mode() != m.pursuit.mode() || !awareness.same(m.awareness) || !books.same(m.books) {
+		if rule.mode() != m.pursuit.mode() || !awareness.same(m.awareness) || !storageRule.same(m.storageRule) {
 			rule.stop()
 			awareness.stop()
-			books.stop()
+			storageRule.stop()
 			return nil, scriptOutput{}, errors.New("load-time policy changed on reload")
 		}
-		m.pursuit, m.awareness, m.books = rule, awareness, books
+		m.pursuit, m.awareness, m.storageRule = rule, awareness, storageRule
 	}
 	if data == nil {
 		data = modValues{}
@@ -305,44 +305,22 @@ func (m *luaMod) invoke(name string, c *rt.GoCont) (rt.Cont, error) {
 	case "sprite_png", "object_info", "place_wide_object", "sprite", "place_object", "object", "remove_object":
 		return m.objectAPI(name, c)
 	}
-	if name == "container" || name == "bookcase" && c.NArgs() == 1 {
+	if name == "container" {
 		perm := containerPermission
 		label, ok := c.Arg(0).TryString()
-		rule := &bookRule{label: label, recipes: []bookRecipe{nativeBook}}
-		if name == "bookcase" {
-			perm = bookPermission
-		} else {
-			if !m.pkg.declaresContainer(label) {
-				return nil, errors.New("container requires a matching sleeve item in this package")
-			}
-			rule.ownItem = true
-			panel, ok1 := c.Arg(1).TryString()
-			sprite, ok2 := c.Arg(2).TryString()
-			if !ok1 || !ok2 || !rule.appearance(m.pkg, panel, sprite) {
-				return nil, errors.New("invalid container panel or sprite")
-			}
+		rule := &storageRule{label: label}
+		if !m.pkg.declaresContainer(label) {
+			return nil, errors.New("container requires a matching sleeve item in this package")
 		}
-		if a != nil || m.books != nil || !ok || !plain(label, 8) || len(label) < 4 || strings.ContainsAny(label, "%#()") || !slices.Contains(m.pkg.Permissions, perm) {
+		panel, ok1 := c.Arg(1).TryString()
+		sprite, ok2 := c.Arg(2).TryString()
+		if !ok1 || !ok2 || !rule.appearance(m.pkg, panel, sprite) {
+			return nil, errors.New("invalid container panel or sprite")
+		}
+		if a != nil || m.storageRule != nil || !ok || !plain(label, 8) || len(label) < 4 || strings.ContainsAny(label, "%#()") || !slices.Contains(m.pkg.Permissions, perm) {
 			return nil, errors.New("register one portable container at load time with the storage permission and a 4-8 byte label")
 		}
-		m.books = rule
-		return c.Next(), nil
-	}
-	if name == "bookcase" {
-		timber, aOK := c.Arg(0).TryString()
-		fitting, bOK := c.Arg(1).TryString()
-		if fitting == "" || m.books != nil && m.books.label != "" {
-			return nil, errors.New("invalid legacy recipe")
-		}
-		if a != nil || !slices.Contains(m.pkg.Permissions, bookPermission) || !aOK || !bOK {
-			return nil, errors.New("register bookcase(timber, fitting) at load time with storage.bookcase permission")
-		}
-		if m.books == nil {
-			m.books = new(bookRule)
-		}
-		if err := m.books.add(bookRecipe{timber, fitting}); err != nil {
-			return nil, err
-		}
+		m.storageRule = rule
 		return c.Next(), nil
 	}
 	if name == "correct_facing" || name == "prevent_random_peace" {

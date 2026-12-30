@@ -7,7 +7,7 @@ import (
 	"maps"
 )
 
-// The two instructions at bookQueue compare the next movement with
+// The two instructions at storageQueue compare the next movement with
 // Dredmor's sentinel. An empty iteration at the beginning of a Wait is
 // the only time we may ask Dredmor to perform a storage move.
 const (
@@ -17,7 +17,7 @@ const (
 	moveRecordSize   = 24
 )
 
-func (r reader) bookBoundary(regs *[179]uint32) bool {
+func (r reader) storageBoundary(regs *[179]uint32) bool {
 	sp, root := regs[49], regs[44]
 	if !valid(sp) || !valid(root) || regs[40] != root || regs[41] != 0 || regs[45] != 0xffffffff {
 		return false
@@ -35,7 +35,7 @@ func (r reader) bookBoundary(regs *[179]uint32) bool {
 // Private, read/write data only. The iterator visits these records before
 // returning to its own empty sentinel. The engine never links them to its
 // list or saves them, and performs all tile allocation and removal itself.
-func (p bookPlan) records(base, root uint32) ([]byte, error) {
+func (p storagePlan) records(base, root uint32) ([]byte, error) {
 	n := len(p.moves)
 	if !valid(base) || !valid(root) || !valid(p.request.area) || n == 0 || n > bagSlots+2 || (base|root)&3 != 0 ||
 		uint64(base)+uint64(n*moveRecordSize) > 0xffff0000 || root >= base && root < base+uint32(n*moveRecordSize) {
@@ -69,21 +69,21 @@ func (p bookPlan) records(base, root uint32) ([]byte, error) {
 	return data, nil
 }
 
-type bookWord struct {
+type storageWord struct {
 	at        uintptr
 	old, next uint32
 }
 
-func (b *bookWorld) packChanges(p bookPlan) ([]bookWord, error) {
-	var changes []bookWord
+func (b *storageWorld) packChanges(p storagePlan) ([]storageWord, error) {
+	var changes []storageWord
 	add := func(at uintptr, old, next uint32) {
 		if old != next {
-			changes = append(changes, bookWord{at, old, next})
+			changes = append(changes, storageWord{at, old, next})
 		}
 	}
 	for _, m := range p.moves {
 		i, it := m.slot, m.it
-		if i == bookHand {
+		if i == storageHand {
 			if !it.canUse() || it.inBag != 0 {
 				return nil, unstable
 			}
@@ -102,7 +102,7 @@ func (b *bookWorld) packChanges(p bookPlan) ([]bookWord, error) {
 		if i >= len(b.bag) || !valid(it.ptr) || !it.canUse() {
 			return nil, unstable
 		}
-		cell, ptr := bookSlot(b.w.player, i), uintptr(it.ptr)
+		cell, ptr := storageSlot(b.w.player, i), uintptr(it.ptr)
 		if m.from == (mapTile{}) && m.to != (mapTile{}) {
 			if it != b.bag[i] || !it.bagIndex(i) {
 				return nil, unstable
@@ -122,19 +122,12 @@ func (b *bookWorld) packChanges(p bookPlan) ([]bookWord, error) {
 			return nil, unstable
 		}
 	}
-	it := p.consume
-	if it.ptr != 0 {
-		if !it.iron() || it.Count <= 1 || p.request.kind != bookBuild || it != p.request.extra || !valid(it.ptr) {
-			return nil, unstable
-		}
-		add(uintptr(it.ptr)+0xe8, uint32(it.Count), uint32(it.Count-1))
-	}
 	return changes, nil
 }
 
 // All writes occur together while the main thread is at the verified
 // boundary, before its iterator can see a move. Failure cancels publication.
-func changeBookWords(r reader, write statWriter, changes []bookWord) error {
+func changeStorageWords(r reader, write statWriter, changes []storageWord) error {
 	seen := map[uintptr]bool{}
 	for _, c := range changes {
 		x, e := r.word(c.at)
@@ -166,8 +159,8 @@ func changeBookWords(r reader, write statWriter, changes []bookWord) error {
 }
 
 // Keep identity, titles and stack counts for every object, including those
-// which should not have moved. Shelf order and redrawn sprites can change.
-type bookEntry struct {
+// which should not have moved. Slot order and redrawn sprites can change.
+type storageEntry struct {
 	itemState
 	cls         uint32
 	name, title string
@@ -175,19 +168,19 @@ type bookEntry struct {
 	slot        int
 }
 
-func (b *bookWorld) entries() map[uint32]bookEntry {
-	out := make(map[uint32]bookEntry)
+func (b *storageWorld) entries() map[uint32]storageEntry {
+	out := make(map[uint32]storageEntry)
 	unique := true
-	add := func(it bookItem, at mapTile, slot int) {
+	add := func(it storageItem, at mapTile, slot int) {
 		if it.ptr != 0 {
 			if _, seen := out[it.ptr]; seen {
 				unique = false
 				return
 			}
-			out[it.ptr] = bookEntry{it.itemState, it.cls, it.name, it.title, at, slot}
+			out[it.ptr] = storageEntry{it.itemState, it.cls, it.name, it.title, at, slot}
 		}
 	}
-	add(b.hand, mapTile{}, bookHand)
+	add(b.hand, mapTile{}, storageHand)
 	for t, items := range b.packed {
 		if !carryCell(t) || len(items) > bagSlots {
 			return nil
@@ -205,15 +198,14 @@ func (b *bookWorld) entries() map[uint32]bookEntry {
 	for t, it := range b.loose {
 		add(it, t, -1)
 	}
-	for t, shelf := range b.cases {
-		if shelf == nil || len(shelf.items) > bagSlots {
+	for t, placed := range b.containers {
+		if placed == nil || len(placed.items) > bagSlots {
 			return nil
 		}
-		anchor := (bookCell{t, false}).backing(b.v.Width)
-		contents := (bookCell{t, true}).backing(b.v.Width)
-		add(shelf.wood, anchor, -1)
-		add(shelf.iron, anchor, -1)
-		for _, it := range shelf.items {
+		anchor := (storageCell{t, false}).backing(b.v.Width)
+		contents := (storageCell{t, true}).backing(b.v.Width)
+		add(placed.carrier, anchor, -1)
+		for _, it := range placed.items {
 			if it.ptr == 0 || it.fixture() {
 				return nil
 			}
@@ -226,7 +218,7 @@ func (b *bookWorld) entries() map[uint32]bookEntry {
 	return out
 }
 
-func (p bookPlan) matches(before, after *bookWorld) bool {
+func (p storagePlan) matches(before, after *storageWorld) bool {
 	want := before.entries()
 	if want == nil {
 		return false
@@ -238,7 +230,7 @@ func (p bookPlan) matches(before, after *bookWorld) bool {
 		}
 		it.at, it.slot = m.to, -1
 		if m.to == (mapTile{}) {
-			if m.slot == bookHand {
+			if m.slot == storageHand {
 				if after.hand.ptr != m.it.ptr || !after.hand.canUse() {
 					return false
 				}
@@ -252,24 +244,16 @@ func (p bookPlan) matches(before, after *bookWorld) bool {
 		}
 		want[m.it.ptr] = it
 	}
-	if p.consume.ptr != 0 {
-		entry, ok := want[p.consume.ptr]
-		if !ok || entry.Count <= 1 || entry.slot < 0 || entry.itemState != p.consume.itemState {
-			return false
-		}
-		entry.Count--
-		want[p.consume.ptr] = entry
-	}
 	got := after.entries()
 	return got != nil && maps.Equal(want, got)
 }
 
-func (r reader) confirmBookPlan(before *bookWorld, p bookPlan, c itemCatalog) (*bookWorld, error) {
+func (r reader) confirmStoragePlan(before *storageWorld, p storagePlan, c itemCatalog) (*storageWorld, error) {
 	w, e := r.worldView()
 	if e != nil || w.player != before.w.player || w.area != before.w.area || w.clock != before.w.clock {
 		return nil, unstable
 	}
-	b, e := r.bookcases(w, c)
+	b, e := r.storageWorldView(w, c)
 	if e != nil || !p.matches(before, b) {
 		return nil, unstable
 	}
@@ -279,7 +263,7 @@ func (r reader) confirmBookPlan(before *bookWorld, p bookPlan, c itemCatalog) (*
 // Read Dredmor's own active key bindings. Only an unambiguous, unmodified
 // Space assigned to Wait can turn a confirmation click into one Wait. For
 // other bindings the user can confirm with their normal Wait key instead.
-func (r reader) bookSpace() bool {
+func (r reader) storageSpace() bool {
 	var h [8]byte
 	if r(0x606cfc, h[:]) != nil {
 		return false
@@ -327,11 +311,11 @@ func waitOnRelease(r reader, write statWriter, regs *[179]uint32) error {
 	if r(at, event[:]) != nil || uintAt(event[:], 0) != regs[43] {
 		return unstable
 	}
-	var changes []bookWord
+	var changes []storageWord
 	for j, v := range [...]uint32{3, 0x39, 32, 0} {
-		changes = append(changes, bookWord{at + uintptr(j*4), uintAt(event[:], j*4), v})
+		changes = append(changes, storageWord{at + uintptr(j*4), uintAt(event[:], j*4), v})
 	}
-	if e := changeBookWords(r, write, changes); e != nil {
+	if e := changeStorageWords(r, write, changes); e != nil {
 		return fmt.Errorf("container confirmation failed. %w", e)
 	}
 	regs[43] = 3

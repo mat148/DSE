@@ -13,7 +13,7 @@ import (
 const apiVersion = "dse.events/0.1"
 
 func enabledSite(site gameSite, core, actions bool) bool {
-	if site.handler == bookQueue || awarenessSite(site.handler) || pursuitSite(site.handler) || hudSite(site.handler) || barSite(site.handler) || castSite(site.handler) || site.handler == saveDone {
+	if site.handler == storageQueue || awarenessSite(site.handler) || pursuitSite(site.handler) || hudSite(site.handler) || barSite(site.handler) || castSite(site.handler) || site.handler == saveDone {
 		return false
 	}
 	if site.handler == turnWrite {

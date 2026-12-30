@@ -7,7 +7,7 @@ type capturePlan struct {
 	spells, effects, damage, deaths, zero bool
 	pursuits                              []*pursuitRule
 	awareness                             []*awarenessRule
-	books                                 []*bookRule
+	storageRules                          []*storageRule
 }
 
 func (h *scriptHost) subscriptions() capturePlan {
@@ -16,8 +16,8 @@ func (h *scriptHost) subscriptions() capturePlan {
 		if m.r == nil {
 			continue
 		}
-		if m.books != nil {
-			c.books = append(c.books, m.books)
+		if m.storageRule != nil {
+			c.storageRules = append(c.storageRules, m.storageRule)
 		}
 		if m.pursuit != nil {
 			c.pursuits = append(c.pursuits, m.pursuit)
@@ -45,25 +45,23 @@ func (h *scriptHost) subscriptions() capturePlan {
 
 func (p *playSession) wants(site gameSite, core bool) bool {
 	c := p.capture
-	if p.objects != nil && p.hud != nil && (site.handler == bookDraw || site.handler == bookWalk || site.handler == hudPresent || site.handler == hudInput) {
+	if p.objects != nil && p.hud != nil && (site.handler == storageDraw || site.handler == storageWalk || site.handler == hudPresent || site.handler == hudInput) {
 		return true
 	}
 	detail := !core && (c.zero || c.damage)
 	effects := c.effects || c.damage || c.deaths || detail || len(p.drops) > 0
-	if site.handler == bookCategory || site.handler == bookCaption {
-		return p.hud != nil && c.nativeStorage()
+	if site.handler == storageCategory || site.handler == storageCaption {
+		return p.hud != nil && c.hasStorage()
 	}
-	if bookTipSite(site.handler) || site.handler == bookFront || site.handler == bookName || site.handler == bookWalk {
-		return p.hud != nil && p.inPocket && c.nativeStorage()
+	if storageTipSite(site.handler) || site.handler == storageFront || site.handler == storageName || site.handler == storageWalk ||
+		site.handler == storageDraw || site.handler == storageQueue {
+		return p.hud != nil && p.inPocket && c.hasStorage()
 	}
-	if site.handler == bookDraw || site.handler == bookQueue {
-		return p.hud != nil && p.inPocket && c.hasBooks()
-	}
-	if site.handler == hudInput && c.nativeStorage() {
+	if site.handler == hudInput && c.hasStorage() {
 		return p.hud != nil
 	}
 	if hudSite(site.handler) {
-		return p.hud != nil && (p.regularHUD || p.inPocket && c.hasBooks())
+		return p.hud != nil && (p.regularHUD || p.inPocket && c.hasStorage())
 	}
 	if barSite(site.handler) {
 		return p.abilities != nil && site.handler != barDraw

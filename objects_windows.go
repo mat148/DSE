@@ -17,15 +17,15 @@ func (d *session) handleObjects(site uint32, g *[179]uint32, r reader) (bool, er
 	release := input && byte(g[43]) == 6 && l.pressed != nil
 
 	hover := site == hudPresent
-	if site != bookDraw && site != bookWalk && !input && !hover {
+	if site != storageDraw && site != storageWalk && !input && !hover {
 		return false, nil
 	}
 	world := p.hud.world.Load()
 	s := l.latest.Load()
-	if s == nil || d.bar.saving || len(s.items) == 0 || site != bookWalk && (world == nil || world.area != s.area) {
+	if s == nil || d.bar.saving || len(s.items) == 0 || site != storageWalk && (world == nil || world.area != s.area) {
 		return release, nil
 	}
-	if site == bookWalk {
+	if site == storageWalk {
 		if g[40] != s.area || byte(g[43]) != 1 {
 			return false, nil
 		}
@@ -49,15 +49,15 @@ func (d *session) handleObjects(site uint32, g *[179]uint32, r reader) (bool, er
 	if e != nil || int32(depth) != s.depth {
 		return release, nil
 	}
-	cam, ok := r.bookCamera()
+	cam, ok := r.storageCamera()
 	if !ok {
 		return release, nil
 	}
-	size := d.bookScreen()
+	size := d.storageScreen()
 	visible := image.Rect(0, 0, size.X, size.Y-106)
 	pt := l.cursor
 	if input || hover {
-		if d.hud.held || d.book.ui.held || d.book.ui.page != bookRoom && p.inPocket && p.capture.hasBooks() {
+		if d.hud.held || d.storage.ui.held || d.storage.ui.page != storageRoom && p.inPocket && p.capture.hasStorage() {
 			return release, nil
 		}
 		if input {
@@ -71,7 +71,7 @@ func (d *session) handleObjects(site uint32, g *[179]uint32, r reader) (bool, er
 			return release, nil
 		}
 		hand, e := r.word(heldItem)
-		if e != nil || hand != 0 || !d.book.readPanels(r, false) {
+		if e != nil || hand != 0 || !d.storage.readPanels(r, false) {
 			return release, nil
 		}
 	}
@@ -91,7 +91,7 @@ func (d *session) handleObjects(site uint32, g *[179]uint32, r reader) (bool, er
 			continue
 		}
 		if !input && !hover {
-			if e := d.bookBlit(origin, img); e != nil {
+			if e := d.storageBlit(origin, img); e != nil {
 				return false, e
 			}
 			continue

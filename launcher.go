@@ -98,11 +98,7 @@ func (l *library) change(i int) error {
 	}
 	return l.saveChoices(c)
 }
-func (l *library) setRandomPeace(allow bool) error {
-	c := l.choices
-	c.AllowRandomPeace = allow
-	return l.saveChoices(c)
-}
+
 func (l *library) saveChoices(c choices) error {
 	if e := atomicJSON(l.settings(), c); e != nil {
 		return e

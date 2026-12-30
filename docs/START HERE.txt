@@ -1,4 +1,4 @@
-DREDMOR SCRIPT EXTENDER    0.40.0-alpha.5
+DREDMOR SCRIPT EXTENDER    0.40.0-alpha.6
 Windows and CrossOver playtest    |    Original Dungeons of Dredmor
 
 Use a disposable, non-permadeath character. Keep backups of saves you care
@@ -82,7 +82,7 @@ and Data before choosing. Pause sync while recovering. DSE checks local
 files only. It cannot cancel Steam sync or prevent Dredmor itself from
 loading a damaged save.
 
-A complete older save rolls the inventory, cursor and bookcases back
+A complete older save rolls the inventory, cursor and containers back
 together. Later pickups and transfers are absent from that version.
 Keep the newer recovery ZIP. Never move individual level files or copy
 newer mod data into an older save.
@@ -108,12 +108,12 @@ Restore checks the entire archive before replacing the slot. If no match
 appears, check Backups before playing. Never combine individual files
 from different saves. Changes since the recovered save will be lost.
 
-You can open a placed bookcase with an item on the cursor.
+You can open a placed container with an item on the cursor.
 Click an empty slot to store it. Save after moving important items.
 
 Keep the entire Data directory and your original game saves. Older DSE
 checkpoints for multi-floor saves did not cover every floor. DSE skips
-these loose checkpoints. Native bookcase items remain in the game save.
+these loose checkpoints. Native container items remain in the game save.
 If you need the old Lua data, use the matching DSE recovery ZIP with the
 game closed. Recovery rolls back the whole save to that point. Never
 restore a different character's archive just because its name matches.
@@ -162,7 +162,7 @@ Ignore .partial files. They were never published as complete ZIPs.
    Pick a complete ZIP from before the problem. Times are UTC. Only use
    your own DSE recovery ZIPs in their original folders.
 3. Confirm the slot and date. This rolls back the entire slot, including
-   bookcases, inventory and DSE checkpoint. It does not merge items.
+   containers, inventory and DSE checkpoint. It does not merge items.
    DSE preserves the displaced slot in a DSE-previous folder beside your
    saves and any prior checkpoint under Backups/Previous-checkpoint-*.
 4. Verify the restored character with the required mods before resuming

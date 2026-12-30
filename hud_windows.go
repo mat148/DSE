@@ -84,33 +84,33 @@ func (h *hudRenderer) open(pid uint32, r reader) error {
 // commands or event records are exposed to the script runtime.
 func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 	h, l, r := &d.hud, d.play.hud, reader(d.p.read)
-	books := d.play.inPocket && d.play.capture.hasBooks()
-	if bookTipSite(site) {
-		return d.handleBookTip(r, site, regs)
+	storageActive := d.play.inPocket && d.play.capture.hasStorage()
+	if storageTipSite(site) {
+		return d.handleStorageTip(r, site, regs)
 	}
 	if site == hudInput && d.play.objects != nil && byte(regs[43]) == 6 && byte(regs[43]>>16) == 1 && d.play.objects.pressed != nil {
 		defer func() { d.play.objects.pressed = nil; d.play.objects.pressWorld = nil; regs[43] &= 0xffffff00 }()
 	}
-	if site == bookWalk && d.play.objects != nil {
+	if site == storageWalk && d.play.objects != nil {
 		d.handleObjects(site, regs, r)
 	}
-	if site == bookWalk {
-		if books {
-			d.book.ui.snapshot.blockCaseStep(regs, d.play.player)
+	if site == storageWalk {
+		if storageActive {
+			d.storage.ui.snapshot.blockContainerStep(regs, d.play.player)
 		}
 		return nil
 	}
-	if site == bookName {
-		if books && d.book.inventory && !d.bar.saving {
-			if it, err := r.bookObject(regs[39], d.play.catalog, 0); err == nil && it.title != "" {
-				if changes, e := r.bookDisplayName(it, regs[40]); e == nil {
-					return changeBookWords(r, d.writeStat, changes)
+	if site == storageName {
+		if storageActive && d.storage.inventory && !d.bar.saving {
+			if it, err := r.storageObject(regs[39], d.play.catalog, 0); err == nil && it.title != "" {
+				if changes, e := r.storageDisplayName(it, regs[40]); e == nil {
+					return changeStorageWords(r, d.writeStat, changes)
 				}
 			}
 		}
 		return nil
 	}
-	if site == hudInput && byte(regs[43]>>16) == 3 && (byte(regs[43]) == 5 || byte(regs[43]) == 6) && d.play.capture.nativeStorage() && d.guardBookEquip(r, regs) {
+	if site == hudInput && byte(regs[43]>>16) == 3 && (byte(regs[43]) == 5 || byte(regs[43]) == 6) && d.play.capture.hasStorage() && d.guardStorageEquip(r, regs) {
 		regs[43] &= 0xffffff00
 		return nil
 	}
@@ -119,7 +119,7 @@ func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 			d.play.objects.cursor = image.Pt(int(xy&65535), int(xy>>16))
 		}
 	}
-	if site == hudInput && !books {
+	if site == hudInput && !storageActive {
 		kind := byte(regs[43])
 		if kind != 5 && kind != 6 || byte(regs[43]>>16) != 1 {
 			return nil
@@ -131,17 +131,17 @@ func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 	}
 	// The final byte is the inventory-open flag at 0x606cdf.
 	inventory := flags[0x7b] != 0
-	if d.play.objects != nil && uintAt(flags[:], 0) == d.play.player && (!inventory || site == bookDraw) {
+	if d.play.objects != nil && uintAt(flags[:], 0) == d.play.player && (!inventory || site == storageDraw) {
 		if handled, e := d.handleObjects(site, regs, r); handled || e != nil {
 			return e
 		}
 	}
-	if uintAt(flags[:], 0) != d.play.player || inventory && !books || l.world.Load() == nil {
+	if uintAt(flags[:], 0) != d.play.player || inventory && !storageActive || l.world.Load() == nil {
 		h.hide()
 		l.suspend()
-		if books {
-			d.book.hide()
-			if site == hudInput && d.book.swallowRelease(regs) {
+		if storageActive {
+			d.storage.hide()
+			if site == hudInput && d.storage.swallowRelease(regs) {
 				return nil
 			}
 		}
@@ -151,19 +151,19 @@ func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 		}
 		return nil
 	}
-	if books {
-		handled, err := d.handleBooks(site, regs, inventory)
+	if storageActive {
+		handled, err := d.handleStorage(site, regs, inventory)
 		if site == hudPresent && err == nil {
-			if e := d.prepareBookTip(r, regs); e != nil {
+			if e := d.prepareStorageTip(r, regs); e != nil {
 				return e
 			}
 		}
-		if inventory && !d.book.blocked && site == hudPresent && d.book.ui.compact() {
+		if inventory && !d.storage.blocked && site == hudPresent {
 			h.hide()
 			l.pending.Store(nil)
-			return d.drawBookPanel()
+			return d.drawStoragePanel()
 		}
-		if inventory || d.book.blocked {
+		if inventory || d.storage.blocked {
 			h.hide()
 			l.pending.Store(nil)
 			if site == hudInput && byte(regs[43]) == 6 && h.held {
@@ -176,7 +176,7 @@ func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 			return err
 		}
 	}
-	if site == bookDraw {
+	if site == storageDraw {
 		return nil
 	}
 	if site == hudInput {
@@ -193,7 +193,7 @@ func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 		return nil
 	}
 	h.update(l.latest.Load())
-	if h.view == nil && !books {
+	if h.view == nil && !storageActive {
 		return nil
 	}
 	if screen, err := r.word(0x60551c); err != nil || screen != h.surface {
@@ -206,8 +206,8 @@ func (d *session) handleHUD(site uint32, regs *[179]uint32) error {
 		}
 		h.visible = true
 	}
-	if books {
-		return d.drawBookPanel()
+	if storageActive {
+		return d.drawStoragePanel()
 	}
 	return nil
 }
@@ -251,7 +251,7 @@ func (d *session) blitPixels(addr uintptr, width int, pixels []byte, rgba bool) 
 			copy(dst, src)
 			continue
 		}
-		// Bookcase art uses Go's premultiplied RGBA, not screen BGRX.
+		// Container art uses Go's premultiplied RGBA, not screen BGRX.
 		for i := 0; i < row; i += 4 {
 			if src[i+3] == 255 {
 				dst[i], dst[i+1], dst[i+2] = src[i+2], src[i+1], src[i]

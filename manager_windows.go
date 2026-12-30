@@ -26,7 +26,7 @@ const (
 	uiCombat
 	uiDemo
 	uiPreview
-	uiRandomPeace
+	uiPreference
 	uiBackups
 	uiRestore
 	uiAbout
@@ -122,7 +122,7 @@ func (a *manager) layout() error {
 		}
 	}
 	// Native auto-checkbox for keyboard navigation and screen readers.
-	if _, e = a.child("BUTTON", "Allow random peaceful monsters", 3, uiRandomPeace, 382, 239, 528, 26); e != nil {
+	if _, e = a.child("BUTTON", "", 3, uiPreference, 382, 239, 528, 26); e != nil {
 		return e
 	}
 	if e := a.githubLayout(); e != nil {
@@ -190,15 +190,19 @@ func (a *manager) update() {
 	enable(a.controls[uiToggle], selected && e.valid() && !a.active && a.preview == nil)
 	enable(a.controls[uiAbout], selected)
 	enable(a.controls[uiRestore], !a.active && a.preview == nil)
-	peace := a.controls[uiRandomPeace]
-	showPeace := selected && e.hasPeaceChoice()
-	visible(peace, showPeace)
-	enable(peace, showPeace && !a.active && a.preview == nil)
-	var checked uintptr
-	if a.lib.choices.AllowRandomPeace {
-		checked = 1
+	control := a.controls[uiPreference]
+	pref, available := e.preference()
+	visible(control, selected && available)
+	enable(control, selected && available && !a.active && a.preview == nil)
+	if available {
+		a.title(uiPreference, pref.label)
+		var checked uintptr
+		if *pref.field(&a.lib.choices) {
+			checked = 1
+		}
+		send(control, 0xf1, checked, 0) // BM_SETCHECK
 	}
-	send(peace, 0xf1, checked, 0) // BM_SETCHECK
+
 	visible(a.controls[uiPreview], false)
 	visible(a.controls[uiDemo], false)
 	source, sourceLabel := a.sourceMod()
@@ -234,7 +238,7 @@ func (a *manager) update() {
 	enable(a.controls[uiSteam], !a.stopping && !a.status.monsterReady && (a.status.character == "" || a.status.panels != nil))
 	a.gitButtons()
 	if a.campaign != nil {
-		for _, id := range []uintptr{uiStart, uiSteam, uiToggle, uiRestore, uiImport, uiRefresh, uiRandomPeace, uiList, uiCheck, uiModCheck, uiPreview} {
+		for _, id := range []uintptr{uiStart, uiSteam, uiToggle, uiRestore, uiImport, uiRefresh, uiPreference, uiList, uiCheck, uiModCheck, uiPreview} {
 			enable(a.controls[id], false)
 		}
 	}
@@ -303,18 +307,14 @@ func (a *manager) click(id uintptr) {
 	switch id {
 	case uiModCheck, uiCheck:
 		a.gitClick(id)
-	case uiRandomPeace:
-		if !a.active && a.preview == nil && current.hasPeaceChoice() {
-			allow := send(a.controls[uiRandomPeace], 0xf0, 0, 0) == 1 // BM_GETCHECK
-			if err := a.lib.setRandomPeace(allow); err != nil {
-				a.update()
+	case uiPreference:
+		if pref, ok := current.preference(); ok && !a.active && a.preview == nil {
+			next := a.lib.choices
+			*pref.field(&next) = send(a.controls[uiPreference], 0xf0, 0, 0) == 1
+			if err := a.lib.saveChoices(next); err != nil {
 				a.error(err)
-				return
-			}
-			if allow {
-				a.notify("Random peaceful starts allowed for new monsters. Other mod settings stay the same.")
 			} else {
-				a.notify("Random peaceful starts off for new monsters. Connect before generating a floor.")
+				a.notify("Preference saved for all mods using this permission.")
 			}
 		}
 		a.update()

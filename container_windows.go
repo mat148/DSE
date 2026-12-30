@@ -10,20 +10,20 @@ import (
 	"unsafe"
 )
 
-type bookTransfer struct {
-	plan           bookPlan
-	before         *bookWorld
+type storageTransfer struct {
+	plan           storagePlan
+	before         *storageWorld
 	base, sp, head uint32
 	step           int
 }
 
-type bookService struct {
+type storageService struct {
 	tipFrame  uint32
 	tipItem   uint32
-	ui        bookUI
-	art       bookArt
-	mapHits   []bookHit
-	loaded    *bookWorld
+	ui        storageUI
+	art       storageArt
+	mapHits   []storageHit
+	loaded    *storageWorld
 	viewing   mapTile
 	refresh   time.Time
 	blocked   bool
@@ -32,29 +32,29 @@ type bookService struct {
 	openAfter bool
 	tipName   string
 	tip       *image.RGBA
-	pending   *bookRequest
+	pending   *storageRequest
 	since     time.Time
-	turn      *bookTransfer
+	turn      *storageTransfer
 }
 
-func (s *bookService) cancel(reason string) {
+func (s *storageService) cancel(reason string) {
 	s.pending = nil
 	s.openAfter = false
 	s.ui.notice = reason
 	s.ui.invalidate()
 }
 
-func (d *session) bookPending(q bookRequest, regs *[179]uint32) error {
-	s, r := &d.book, reader(d.p.read)
+func (d *session) storagePending(q storageRequest, regs *[179]uint32) error {
+	s, r := &d.storage, reader(d.p.read)
 	if s.pending != nil || s.turn != nil {
 		return nil
 	}
 	s.pending = &q
-	s.openAfter = q.kind == bookInstall
+	s.openAfter = q.kind == storageInstall
 	s.ui.dirty = true
 	s.since = time.Now()
 	s.ui.notice = "Press your Wait key to confirm. Esc cancels."
-	if r.bookSpace() {
+	if r.storageSpace() {
 		if err := waitOnRelease(r, d.writeStat, regs); err != nil {
 			s.cancel("Could not confirm. Nothing moved.")
 			return err
@@ -64,7 +64,7 @@ func (d *session) bookPending(q bookRequest, regs *[179]uint32) error {
 	return nil
 }
 
-func (d *session) reserveBookMoves(p bookPlan, root uint32) (uint32, error) {
+func (d *session) reserveStorageMoves(p storagePlan, root uint32) (uint32, error) {
 	size := uintptr(len(p.moves) * moveRecordSize)
 	if size == 0 || size > (bagSlots+2)*moveRecordSize {
 		return 0, unstable
@@ -83,9 +83,9 @@ func (d *session) reserveBookMoves(p bookPlan, root uint32) (uint32, error) {
 		}
 		err = fmt.Errorf("cannot prepare container data. %v", e)
 	}
-	return 0, errors.Join(err, d.freeBookMoves(base))
+	return 0, errors.Join(err, d.freeStorageMoves(base))
 }
-func (d *session) freeBookMoves(ptr uint32) error {
+func (d *session) freeStorageMoves(ptr uint32) error {
 	ok, _, e := kernel.NewProc("VirtualFreeEx").Call(d.proc, uintptr(ptr), 0, 0x8000)
 	if ok == 0 {
 		return fmt.Errorf("could not release temporary container data. %w", e)
@@ -95,8 +95,8 @@ func (d *session) freeBookMoves(ptr uint32) error {
 
 // Start only on a verified, empty native Wait. Validate the request a second
 // time with the world paused. No use of cached pointers across a save/load.
-func (d *session) bookStep(regs *[179]uint32, stop bool) error {
-	s, p, r := &d.book, d.play, reader(d.p.read)
+func (d *session) storageStep(regs *[179]uint32, stop bool) error {
+	s, p, r := &d.storage, d.play, reader(d.p.read)
 	if t := s.turn; t != nil {
 		// At the next comparison ESI has advanced. Every movement runs
 		// inside this one synchronous loop, including Stop during a move.
@@ -112,8 +112,8 @@ func (d *session) bookStep(regs *[179]uint32, stop bool) error {
 			return nil
 		}
 		s.turn = nil
-		after, verify := r.confirmBookPlan(t.before, t.plan, p.catalog)
-		e := d.freeBookMoves(t.base)
+		after, verify := r.confirmStoragePlan(t.before, t.plan, p.catalog)
+		e := d.freeStorageMoves(t.base)
 		if verify != nil {
 			p.out.say("Container transfer could not be confirmed. Reload your last save before continuing.")
 			return errors.Join(verify, e)
@@ -123,16 +123,16 @@ func (d *session) bookStep(regs *[179]uint32, stop bool) error {
 		s.cancel(msg)
 		s.ui.completed(t.plan.request, after)
 		if open {
-			s.ui.openCase(t.plan.request.at)
+			s.ui.openContainer(t.plan.request.at)
 		}
 		p.out.say("[Containers] " + msg)
 		return e
 	}
 	if s.pending == nil {
-		if stop || s.blocked || !s.ui.groundReady() || !r.bookBoundary(regs) {
+		if stop || s.blocked || !s.ui.groundReady() || !r.storageBoundary(regs) {
 			return nil
 		}
-		// Resolve at most one dropped case on the player's own Wait.
+		// Resolve at most one dropped container on the player's own Wait.
 		if q, ok := s.ui.dropped(); ok {
 			s.pending = &q
 			s.since = time.Now()
@@ -141,7 +141,7 @@ func (d *session) bookStep(regs *[179]uint32, stop bool) error {
 		}
 	}
 	q := *s.pending
-	if stop || time.Since(s.since) > 30*time.Second || !p.ownsPlayer(r) || !r.bookBoundary(regs) {
+	if stop || time.Since(s.since) > 30*time.Second || !p.ownsPlayer(r) || !r.storageBoundary(regs) {
 		s.cancel("Action cancelled. Nothing moved.")
 		return nil
 	}
@@ -150,13 +150,12 @@ func (d *session) bookStep(regs *[179]uint32, stop bool) error {
 		s.cancel("The character or room changed.")
 		return nil
 	}
-	b, e := r.bookcases(w, p.catalog)
-	recipes := p.capture.bookRecipes()
-	if e != nil || len(recipes) == 0 {
+	b, e := r.storageWorldView(w, p.catalog)
+	if e != nil || !p.capture.hasStorage() {
 		s.cancel("Storage unavailable. Nothing moved.")
 		return nil
 	}
-	plan, why := b.plan(q, recipes)
+	plan, why := b.plan(q)
 	if why != "" {
 		s.cancel(why)
 		return nil
@@ -174,16 +173,16 @@ func (d *session) bookStep(regs *[179]uint32, stop bool) error {
 		}
 		changes = append(changes, more...)
 	}
-	base, e := d.reserveBookMoves(plan, regs[44])
+	base, e := d.reserveStorageMoves(plan, regs[44])
 	if e != nil {
 		s.cancel("Storage unavailable.")
 		return e
 	}
-	if e = changeBookWords(r, d.writeStat, changes); e != nil {
+	if e = changeStorageWords(r, d.writeStat, changes); e != nil {
 		s.cancel("Could not update inventory.")
-		return errors.Join(e, d.freeBookMoves(base))
+		return errors.Join(e, d.freeStorageMoves(base))
 	}
-	s.turn = &bookTransfer{plan, b, base, regs[49], regs[44], 0}
+	s.turn = &storageTransfer{plan, b, base, regs[49], regs[44], 0}
 	// The actual list stays empty. Dredmor is already iterating, so
 	// its own placement/removal routines handle both native indexes.
 	regs[40] = base

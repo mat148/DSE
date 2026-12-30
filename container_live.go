@@ -8,7 +8,7 @@ import (
 
 // Item operations have to agree with both the live inventory and the map.
 // No mod can submit a pointer, position, slot, stack count or storage path.
-func bookSlot(player uint32, i int) uintptr {
+func storageSlot(player uint32, i int) uintptr {
 	if i < 0 || i >= beltSlots+bagSlots {
 		return 0
 	}
@@ -18,7 +18,7 @@ func bookSlot(player uint32, i int) uintptr {
 	return bagBase + uintptr((i-beltSlots)*4)
 }
 
-func (it bookItem) bagIndex(i int) bool {
+func (it storageItem) bagIndex(i int) bool {
 	if i < beltSlots {
 		return it.inBag == 0
 	}
@@ -26,19 +26,19 @@ func (it bookItem) bagIndex(i int) bool {
 	return it.inBag == 1 && it.bx == index%8 && it.by == index/8
 }
 
-func (r reader) bookObject(ptr uint32, c itemCatalog, selected uint32) (bookItem, error) {
+func (r reader) storageObject(ptr uint32, c itemCatalog, selected uint32) (storageItem, error) {
 	var raw [0xf0]byte
 	if !valid(ptr) || ptr%4 != 0 || r(uintptr(ptr), raw[:]) != nil {
-		return bookItem{}, unstable
+		return storageItem{}, unstable
 	}
 	b := raw[:]
-	it := bookItem{ptr: ptr, cls: uintAt(b, 0), sprite: uintAt(b, 0xa8), inBag: uintAt(b, 0x98), bx: uintAt(b, 0x9c), by: uintAt(b, 0xa0),
+	it := storageItem{ptr: ptr, cls: uintAt(b, 0), sprite: uintAt(b, 0xa8), inBag: uintAt(b, 0x98), bx: uintAt(b, 0x9c), by: uintAt(b, 0xa0),
 		itemState: itemState{uintAt(b, 0x90), uintAt(b, 0x94), field(b, 0xe8)}}
 	if it.Count <= 0 || it.inBag > 1 {
-		return bookItem{}, unstable
+		return storageItem{}, unstable
 	}
 	it.name = c.describe(it.Kind, it.Subtype)
-	if it.Kind == 2 && c.container != "" && (it.name == c.container+" (Unlabeled)" || it.name == c.container && c.byName[c.container+" (Unlabeled)"].name == "") {
+	if it.Kind == 2 && c.container != "" && it.name == c.container+" (Unlabeled)" {
 		it.name = c.container
 		it.container = c.container
 	}
@@ -66,7 +66,7 @@ func (r reader) bookObject(ptr uint32, c itemCatalog, selected uint32) (bookItem
 			at += 4
 		}
 		if r(at, name[:]) != nil {
-			return bookItem{}, unstable
+			return storageItem{}, unstable
 		}
 		title, e := r.name(name[:])
 		if e != nil {
@@ -77,7 +77,7 @@ func (r reader) bookObject(ptr uint32, c itemCatalog, selected uint32) (bookItem
 	}
 	if it.container != "" && it.Kind == 2 {
 		tag, err := r.name(b[0x78:0x90])
-		name, ok := caseName(tag)
+		name, ok := containerName(tag)
 		if err != nil || !ok || it.title != "" || uintAt(b, 0x8c) != 15 {
 			it.locked = "Unsupported container."
 		} else {
@@ -93,7 +93,7 @@ func (r reader) bookObject(ptr uint32, c itemCatalog, selected uint32) (bookItem
 	return it, nil
 }
 
-func (r reader) bookVector(area uint32) ([]uint32, error) {
+func (r reader) storageVector(area uint32) ([]uint32, error) {
 	var head [12]byte
 	if !valid(area) || r(uintptr(area)+0xb8, head[:]) != nil {
 		return nil, unstable
@@ -117,7 +117,7 @@ func (r reader) bookVector(area uint32) ([]uint32, error) {
 	return result, nil
 }
 
-func (b *bookWorld) tileAddress(t mapTile) uint32 {
+func (b *storageWorld) tileAddress(t mapTile) uint32 {
 	if t.x < 0 || t.y < 0 || t.x >= b.v.Width || t.y >= b.v.Height {
 		return 0
 	}
@@ -130,10 +130,10 @@ func (b *bookWorld) tileAddress(t mapTile) uint32 {
 
 // Backing tiles may never be walkable. Require a closed, two-way list
 // containing exactly the objects also found in the map's owning vector.
-func (r reader) bookLinks(b *bookWorld, t mapTile, want map[uint32]bool) bool {
-	return r.checkedBookList(b, t, want, 0)
+func (r reader) storageLinks(b *storageWorld, t mapTile, want map[uint32]bool) bool {
+	return r.checkedStorageList(b, t, want, 0)
 }
-func (r reader) checkedBookList(b *bookWorld, t mapTile, want map[uint32]bool, terrain uint32) bool {
+func (r reader) checkedStorageList(b *storageWorld, t mapTile, want map[uint32]bool, terrain uint32) bool {
 	adr := b.tileAddress(t)
 	var h [44]byte
 	if !valid(adr) || r(uintptr(adr), h[:]) != nil || uintAt(h[:], 0) != terrain || uintAt(h[:], 40) != uint32(len(want)) || len(want) > bagSlots {
@@ -160,7 +160,7 @@ func (r reader) checkedBookList(b *bookWorld, t mapTile, want map[uint32]bool, t
 	return len(want) == 0 && at == root && prev == uintAt(head[:], 4)
 }
 
-func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
+func (r reader) storageWorldView(w worldView, c itemCatalog) (*storageWorld, error) {
 	v, e := r.sample()
 	if e != nil || !pocketSize(v) || v.Depth != w.depth || w.clock != v.Clock || w.x != v.X || w.y != v.Y || !valid(w.area) || !w.gear.ready {
 		return nil, unstable
@@ -177,7 +177,7 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 	if e != nil {
 		return nil, unstable
 	}
-	b := &bookWorld{v: v, w: w, grid: grid, selected: selected, cases: map[mapTile]*placedBookcase{}}
+	b := &storageWorld{v: v, w: w, grid: grid, selected: selected, containers: map[mapTile]*placedContainer{}}
 	seen := map[uint32]bool{}
 	for _, ptr := range w.gear.pointers {
 		if ptr != 0 {
@@ -195,7 +195,7 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 			return nil, unstable
 		}
 		seen[ptr] = true
-		it, e := r.bookObject(ptr, c, selected)
+		it, e := r.storageObject(ptr, c, selected)
 		if e != nil || it.itemState != w.slots[i] {
 			return nil, unstable
 		}
@@ -210,7 +210,7 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 		if seen[hand] || hand == w.player {
 			return nil, unstable
 		}
-		it, err := r.bookObject(hand, c, selected)
+		it, err := r.storageObject(hand, c, selected)
 		var refs [8]byte
 		if err != nil || it.inBag != 0 || r(uintptr(hand)+0x64, refs[:]) != nil || refs != [8]byte{} {
 			return nil, unstable
@@ -218,7 +218,7 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 		b.hand = it
 		seen[hand] = true
 	}
-	vector, e := r.bookVector(w.area)
+	vector, e := r.storageVector(w.area)
 	if e != nil {
 		return nil, e
 	}
@@ -237,12 +237,12 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 			if uintAt(loc[:], 16) != b.tileAddress(t) || uintAt(loc[:], 20) != w.area {
 				return nil, unstable
 			}
-			it, err := r.bookObject(ptr, c, selected)
+			it, err := r.storageObject(ptr, c, selected)
 			if err != nil || !it.canUse() || it.inBag != 0 || it.fixture() {
 				return nil, unstable
 			}
 			if b.packed == nil {
-				b.packed = map[mapTile][]bookItem{}
+				b.packed = map[mapTile][]storageItem{}
 			}
 			b.packed[t] = append(b.packed[t], it)
 			if links[t] == nil {
@@ -251,20 +251,20 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 			links[t][ptr] = true
 			continue
 		}
-		addr, reserved := bookAddress(v.Width, t)
+		addr, reserved := storageAddress(v.Width, t)
 		if !reserved {
 			// Only consider single dropped items. Check both native indexes,
 			// ownership, terrain and both backing cells before offering placement.
 			if adjacent(v, t) && pocketTile(v.Width, t) && t != (mapTile{v.Width / 2, v.Height/2 - 3}) &&
 				uintAt(loc[:], 16) == b.tileAddress(t) && uintAt(loc[:], 20) == w.area {
 				if cls, e := r.word(uintptr(ptr)); e == nil && cls == armorClass {
-					it, e := r.bookObject(ptr, c, selected)
+					it, e := r.storageObject(ptr, c, selected)
 					if e == nil && it.fixture() && it.canUse() && it.inBag == 0 &&
-						r.checkedBookList(b, t, map[uint32]bool{ptr: true}, 1) &&
-						r.bookLinks(b, (bookCell{t, false}).backing(v.Width), nil) &&
-						r.bookLinks(b, (bookCell{t, true}).backing(v.Width), nil) {
+						r.checkedStorageList(b, t, map[uint32]bool{ptr: true}, 1) &&
+						r.storageLinks(b, (storageCell{t, false}).backing(v.Width), nil) &&
+						r.storageLinks(b, (storageCell{t, true}).backing(v.Width), nil) {
 						if b.loose == nil {
-							b.loose = map[mapTile]bookItem{}
+							b.loose = map[mapTile]storageItem{}
 						}
 						b.loose[t] = it
 					}
@@ -275,22 +275,20 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 		if !pocketTile(v.Width, addr.at) || uintAt(loc[:], 16) != b.tileAddress(t) || uintAt(loc[:], 20) != w.area {
 			return nil, unstable
 		}
-		it, err := r.bookObject(ptr, c, selected)
+		it, err := r.storageObject(ptr, c, selected)
 		if err != nil || !it.canUse() || it.inBag != 0 {
 			return nil, unstable
 		}
-		s := b.cases[addr.at]
+		s := b.containers[addr.at]
 		if s == nil {
-			s = &placedBookcase{at: addr.at}
-			b.cases[addr.at] = s
+			s = &placedContainer{at: addr.at}
+			b.containers[addr.at] = s
 		}
 		switch {
 		case addr.contents && len(s.items) < bagSlots:
 			s.items = append(s.items, it)
-		case !addr.contents && it.marker() && s.wood.ptr == 0:
-			s.wood = it
-		case !addr.contents && it.iron() && it.Count == 1 && s.iron.ptr == 0:
-			s.iron = it
+		case !addr.contents && it.fixture() && s.carrier.ptr == 0:
+			s.carrier = it
 		default:
 			return nil, unstable
 		}
@@ -303,7 +301,7 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 		return nil, unstable
 	}
 	for t := range b.packed {
-		if !r.bookLinks(b, t, links[t]) {
+		if !r.storageLinks(b, t, links[t]) {
 			return nil, unstable
 		}
 	}
@@ -313,13 +311,13 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 		if len(b.packed[at]) != 0 || claims[at] != 0 {
 			continue
 		}
-		if r.bookLinks(b, at, nil) {
+		if r.storageLinks(b, at, nil) {
 			b.vacant = at
 		}
 		break
 	}
-	for t, s := range b.cases {
-		if s.wood.ptr == 0 || s.wood.fixture() && s.iron.ptr != 0 {
+	for t, s := range b.containers {
+		if s.carrier.ptr == 0 {
 			return nil, unstable
 		}
 		var tile [4]byte
@@ -327,20 +325,20 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 			return nil, unstable
 		}
 		for _, contents := range []bool{false, true} {
-			at := (bookCell{t, contents}).backing(v.Width)
-			if !r.bookLinks(b, at, links[at]) {
+			at := (storageCell{t, contents}).backing(v.Width)
+			if !r.storageLinks(b, at, links[at]) {
 				return nil, unstable
 			}
 		}
 		// Engine object order can change across a load. Keep identical
 		// stacks together and present enchanted items by their own names.
-		slices.SortStableFunc(s.items, func(a, b bookItem) int { return strings.Compare(a.label(), b.label()) })
+		slices.SortStableFunc(s.items, func(a, b storageItem) int { return strings.Compare(a.label(), b.label()) })
 	}
 	for _, t := range r.adjacentFloor(w.area, v) {
-		if !pocketTile(v.Width, t) || b.cases[t] != nil || t == (mapTile{v.Width / 2, v.Height/2 - 3}) {
+		if !pocketTile(v.Width, t) || b.containers[t] != nil || t == (mapTile{v.Width / 2, v.Height/2 - 3}) {
 			continue
 		}
-		if r.bookLinks(b, (bookCell{t, false}).backing(v.Width), nil) && r.bookLinks(b, (bookCell{t, true}).backing(v.Width), nil) {
+		if r.storageLinks(b, (storageCell{t, false}).backing(v.Width), nil) && r.storageLinks(b, (storageCell{t, true}).backing(v.Width), nil) {
 			b.free = append(b.free, t)
 		}
 	}
@@ -354,13 +352,13 @@ func (r reader) bookcases(w worldView, c itemCatalog) (*bookWorld, error) {
 }
 
 // The game has fetched terrain for its walking check. Treat only the floor
-// under a placed case as blocked for this query. Never edit the map or save.
-func (b *bookWorld) blockCaseStep(regs *[179]uint32, player uint32) {
-	if b == nil || len(b.cases) == 0 || b.w.depth != pocketDepth || b.w.player != player || regs[40] != b.w.area || byte(regs[43]) != 1 {
+// under a placed container as blocked for this query. Never edit the map or save.
+func (b *storageWorld) blockContainerStep(regs *[179]uint32, player uint32) {
+	if b == nil || len(b.containers) == 0 || b.w.depth != pocketDepth || b.w.player != player || regs[40] != b.w.area || byte(regs[43]) != 1 {
 		return
 	}
 	t := mapTile{int32(regs[39]), int32(regs[41])}
-	if sh := b.cases[t]; sh != nil && sh.wood.fixture() && regs[44] == b.tileAddress(t) {
+	if sh := b.containers[t]; sh != nil && sh.carrier.fixture() && regs[44] == b.tileAddress(t) {
 		regs[43] &= 0xffffff00
 	}
 }

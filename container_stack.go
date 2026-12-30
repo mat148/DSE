@@ -8,11 +8,11 @@ import (
 
 // The front window owns the mouse and keyboard. Background windows keep
 // their own paint cache and slot arrangement but share one world snapshot.
-func (u *bookUI) raise(i int) {
+func (u *storageUI) raise(i int) {
 	stack := u.behind
 	next := stack[i]
 	stack = slices.Delete(stack, i, i+1)
-	if u.page == bookStorage {
+	if u.page == storageOpenWindow {
 		old := *u
 		old.behind = nil
 		old.held, old.dragging, old.editing, old.dirty = false, false, false, true
@@ -24,8 +24,8 @@ func (u *bookUI) raise(i int) {
 	u.dirty = true
 }
 
-func (u *bookUI) openCase(at mapTile) {
-	if u.page == bookStorage && u.focus == at {
+func (u *storageUI) openContainer(at mapTile) {
+	if u.page == storageOpenWindow && u.focus == at {
 		return
 	}
 	for i, w := range u.behind {
@@ -34,21 +34,21 @@ func (u *bookUI) openCase(at mapTile) {
 			return
 		}
 	}
-	if u.page != bookStorage {
-		u.show(bookStorage, at)
+	if u.page != storageOpenWindow {
+		u.show(storageOpenWindow, at)
 		return
 	}
-	next := new(bookUI)
-	next.setWorld(u.snapshot, u.recipes)
-	next.show(bookStorage, at)
+	next := new(storageUI)
+	next.setWorld(u.snapshot)
+	next.show(storageOpenWindow, at)
 	u.behind = append(u.behind, next)
 	u.raise(len(u.behind) - 1)
 }
 
-func (u *bookUI) sortCase() {
-	items := u.snapshot.cases[u.focus].items
+func (u *storageUI) sortContainer() {
+	items := u.snapshot.containers[u.focus].items
 	order := slices.Clone(items)
-	slices.SortStableFunc(order, func(a, b bookItem) int {
+	slices.SortStableFunc(order, func(a, b storageItem) int {
 		return strings.Compare(strings.ToLower(a.name), strings.ToLower(b.name))
 	})
 	u.positions = make(map[uint32]int, len(items))
@@ -59,7 +59,7 @@ func (u *bookUI) sortCase() {
 	u.dirty = true
 }
 
-func caseLabel(it bookItem) string {
+func containerLabel(it storageItem) string {
 	if !it.fixture() {
 		return ""
 	}
@@ -70,15 +70,15 @@ func caseLabel(it bookItem) string {
 	return name
 }
 
-func (u *bookUI) overCase(pt image.Point) bool {
-	return u.topCase(pt) != nil
+func (u *storageUI) overContainer(pt image.Point) bool {
+	return u.topContainer(pt) != nil
 }
 
-func (u *bookUI) tooltip(grid image.Rectangle) string {
+func (u *storageUI) tooltip(grid image.Rectangle) string {
 	if u.snapshot == nil || u.editing {
 		return ""
 	}
-	if u.overCase(u.cursor) {
+	if u.overContainer(u.cursor) {
 		return ""
 	}
 	if u.snapshot.hand.ptr != 0 {
@@ -86,21 +86,21 @@ func (u *bookUI) tooltip(grid image.Rectangle) string {
 	}
 	if u.cursor.In(grid) {
 		p := u.cursor.Sub(grid.Min)
-		return caseLabel(u.snapshot.bag[beltSlots+p.Y/34*8+p.X/34])
+		return containerLabel(u.snapshot.bag[beltSlots+p.Y/34*8+p.X/34])
 	}
 	t := u.hit(u.cursor)
-	if t.action == bookOpen {
-		if sh := u.snapshot.cases[t.tile]; sh != nil {
-			return caseLabel(sh.wood)
+	if t.action == storageOpen {
+		if sh := u.snapshot.containers[t.tile]; sh != nil {
+			return containerLabel(sh.carrier)
 		}
 	}
-	if t.action == bookGround {
-		return caseLabel(u.snapshot.loose[t.tile])
+	if t.action == storageGround {
+		return containerLabel(u.snapshot.loose[t.tile])
 	}
 	return ""
 }
 
-func (u *bookUI) topCase(pt image.Point) *bookUI {
+func (u *storageUI) topContainer(pt image.Point) *storageUI {
 	if u.inside(pt) {
 		return u
 	}
@@ -112,29 +112,29 @@ func (u *bookUI) topCase(pt image.Point) *bookUI {
 	return nil
 }
 
-func (u *bookUI) slotItem(pt image.Point) bookItem {
+func (u *storageUI) slotItem(pt image.Point) storageItem {
 	t := u.hit(pt)
-	if t.action != bookShelf || t.index < 0 || t.index >= len(u.slots) || u.editing || u.snapshot == nil {
-		return bookItem{}
+	if t.action != storageCellButton || t.index < 0 || t.index >= len(u.slots) || u.editing || u.snapshot == nil {
+		return storageItem{}
 	}
-	sh := u.snapshot.cases[u.focus]
+	sh := u.snapshot.containers[u.focus]
 	i := u.slots[t.index]
 	if sh == nil || i < 0 || i >= len(sh.items) {
-		return bookItem{}
+		return storageItem{}
 	}
 	return sh.items[i]
 }
 
 // Default 1x backpack layout in the supported game.
-func bookGrid(screen image.Point) image.Rectangle {
+func storageGrid(screen image.Point) image.Rectangle {
 	x := screen.X - 506
 	return image.Rect(x, 56, x+34*8, 56+34*6)
 }
-func bookPackBounds(screen image.Point) image.Rectangle {
+func storagePackBounds(screen image.Point) image.Rectangle {
 	return image.Rect(screen.X-528, 18, screen.X-208, 308)
 }
 
-func bookBagHit(x, y int, large bool) int {
+func storageBagHit(x, y int, large bool) int {
 	dx, dy, size := 26, 37, 34
 	if large {
 		dx, dy, size = 45, 69, 66

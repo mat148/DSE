@@ -1,6 +1,6 @@
 # Arcane Workshop 1.0.1 playthrough
 
-The private CrossOver test used the original Windows game, an isolated disposable character and a test host running the DSE game session with full combat detail. No Smarter Monsters, Pocket Bookcases or starter script was active. The player ZIP was checked separately for import and approval.
+The private CrossOver test used the original Windows game, an isolated disposable character and a test host running the DSE game session with full combat detail. Only the Workshop was enabled. The player ZIP was checked separately for import and approval.
 
 ## Reproduced failure
 

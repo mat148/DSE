@@ -81,7 +81,7 @@ func grantsText(p modPackage) string {
 		names = append(names, "native game content")
 	}
 	for _, permission := range p.Permissions {
-		names = append(names, map[string]string{objectGrant: "interactive dungeon objects", containerPermission: "portable storage", bookPermission: "craft and store items in the Pocket Dimension", "ui.hud": "in-game HUD", "ui.panel": "floating panel", "ui.hotbar": "spell bar", "player.gold": "gold", "player.health": "healing", "player.shield": "shields", "player.mana": "mana", "monster.pursuit": "monster pursuit", visionPermission: "sight direction", peacePermission: "peaceful starts", "monster.guard": "monster guards", "monster.health": "monster HP", "inventory.stack": "food stacks", "spell.tile": "floor spells", "spell.target": "targeted spells", "spell.self": "self spells", "item.drop": "item drops"}[permission])
+		names = append(names, map[string]string{objectGrant: "interactive dungeon objects", containerPermission: "portable storage", "ui.hud": "in-game HUD", "ui.panel": "floating panel", "ui.hotbar": "spell bar", "player.gold": "gold", "player.health": "healing", "player.shield": "shields", "player.mana": "mana", "monster.pursuit": "monster pursuit", visionPermission: "sight direction", peacePermission: "peaceful starts", "monster.guard": "monster guards", "monster.health": "monster HP", "inventory.stack": "food stacks", "spell.tile": "floor spells", "spell.target": "targeted spells", "spell.self": "self spells", "item.drop": "item drops"}[permission])
 	}
 	if len(names) == 0 {
 		return "Events and private mod data only"
@@ -168,7 +168,7 @@ func (a *manager) paint(dc uintptr) {
 			a.label(dc, version, 730, 119, 180, 32, 14, 600, ruby, right)
 		}
 		descHeight := 84
-		if entry.hasPeaceChoice() {
+		if _, ok := entry.preference(); ok {
 			descHeight = 54
 		}
 		a.label(dc, desc, 382, 183, 528, descHeight, 16, 400, slate, wrap)
@@ -179,9 +179,6 @@ func (a *manager) paint(dc uintptr) {
 	a.panel(dc, 362, 362, 572, 68)
 	a.label(dc, "Save recovery", 382, 380, 274, 33, 16, 600, ink, middle)
 	info := "Launch game starts DSE automatically. Use Connect for an open game."
-	if e, ok := a.selected(); ok && e.hasPeaceChoice() && a.lib.choices.selected(e) {
-		info = "Launch game starts DSE automatically. Existing monsters keep their disposition."
-	}
 	if n == 0 {
 		info = "Enable a mod to start a game session."
 	}

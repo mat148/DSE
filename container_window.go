@@ -6,28 +6,27 @@ import (
 )
 
 const (
-	caseWidth             = 320
-	caseHeight            = 310
-	bookDrag   bookButton = iota + bookShelf + 1
-	bookRename
-	bookPickup
-	bookInside
-	bookSort
-	bookDropTile
+	containerWidth                = 320
+	containerHeight               = 310
+	storageDrag     storageButton = iota + storageCellButton + 1
+	storageRename
+	storagePickup
+	storageInside
+	storageSort
+	storageDropTile
 )
 
-func (u *bookUI) compact() bool              { return len(u.recipes) > 0 && u.recipes[0] == nativeBook }
-func (u *bookUI) inside(pt image.Point) bool { return u.page == bookStorage && pt.In(u.rect) }
-func (u *bookUI) moveWindow(pt image.Point) {
+func (u *storageUI) inside(pt image.Point) bool { return u.page == storageOpenWindow && pt.In(u.rect) }
+func (u *storageUI) moveWindow(pt image.Point) {
 	if !u.dragging {
 		return
 	}
 	u.position = pt.Sub(u.grab)
 	u.dirty = true
 }
-func (u *bookUI) compactFrame(a *bookArt, screen image.Point, tiles []bookHit, waiting bool) {
+func (u *storageUI) frame(a *storageArt, screen image.Point, tiles []storageHit, waiting bool) {
 	u.hits = append(u.hits[:0], tiles...)
-	if u.page != bookStorage || u.snapshot.cases[u.focus] == nil {
+	if u.page != storageOpenWindow || u.snapshot.containers[u.focus] == nil {
 		u.rect = image.Rectangle{}
 		u.paint = nil
 		u.controls = nil
@@ -37,51 +36,51 @@ func (u *bookUI) compactFrame(a *bookArt, screen image.Point, tiles []bookHit, w
 	if !u.positioned {
 		u.position = image.Pt(max(12, (screen.X-1024)/2), max(12, (screen.Y-312)/3))
 		for i := range len(u.behind) {
-			if u.position.X+2*caseWidth+8 <= screen.X {
-				u.position.X += caseWidth + 8
+			if u.position.X+2*containerWidth+8 <= screen.X {
+				u.position.X += containerWidth + 8
 			} else {
 				u.position = image.Pt(16+32*i, 20+26*i)
 			}
 		}
 		u.positioned = true
 	}
-	u.position.X = min(max(0, screen.X-caseWidth), max(0, u.position.X))
-	u.position.Y = min(max(0, screen.Y-caseHeight), max(0, u.position.Y))
-	u.rect = image.Rectangle{Min: u.position, Max: u.position.Add(image.Pt(caseWidth, caseHeight))}
+	u.position.X = min(max(0, screen.X-containerWidth), max(0, u.position.X))
+	u.position.Y = min(max(0, screen.Y-containerHeight), max(0, u.position.Y))
+	u.rect = image.Rectangle{Min: u.position, Max: u.position.Add(image.Pt(containerWidth, containerHeight))}
 	if u.dirty || u.paint == nil || waiting != u.waiting {
-		c := &bookCanvas{bookArt: a, img: image.NewRGBA(image.Rect(0, 0, caseWidth, caseHeight)), hot: u.hot}
-		c.casePanel()
-		sh := u.snapshot.cases[u.focus]
-		title := sh.wood.container
-		if sh.wood.fixture() && sh.wood.title != "" {
-			title = sh.wood.title
+		c := &storageCanvas{storageArt: a, img: image.NewRGBA(image.Rect(0, 0, containerWidth, containerHeight)), hot: u.hot}
+		c.containerPanel()
+		sh := u.snapshot.containers[u.focus]
+		title := sh.carrier.container
+		if sh.carrier.fixture() && sh.carrier.title != "" {
+			title = sh.carrier.title
 		}
 		if u.editing {
 			title = u.draft + "|"
 		}
-		c.caseText(160, 32, title, c.title, bookGold, true)
-		pressed := bookBackground
+		c.containerText(160, 32, title, c.title, storageGold, true)
+		pressed := storageBackground
 		if u.held {
 			pressed = u.pressed.action
 		}
-		if sh.wood.fixture() {
+		if sh.carrier.fixture() {
 			label := "Rename"
 			if u.editing {
 				label = "Save"
 			}
-			c.caseButton(34, 67, label, bookRename, !waiting, pressed)
-			c.caseButton(116, 66, "Pick up", bookPickup, !waiting && !u.editing && u.snapshot.hand.ptr == 0, pressed)
+			c.containerButton(34, 67, label, storageRename, !waiting, pressed)
+			c.containerButton(116, 66, "Pick up", storagePickup, !waiting && !u.editing && u.snapshot.hand.ptr == 0, pressed)
 		}
 		u.arrange(sh.items)
 		for i, j := range u.slots {
-			var it bookItem
+			var it storageItem
 			if j >= 0 {
 				it = sh.items[j]
 			}
-			c.caseSlot(i, it, u.snapshot.hand.ptr != 0)
+			c.containerSlot(i, it, u.snapshot.hand.ptr != 0)
 		}
-		c.caseButton(234, 52, "Sort!", bookSort, !u.editing && !waiting, pressed)
-		u.paint, u.controls, u.encoded = c.img, c.hits, nil
+		c.containerButton(234, 52, "Sort!", storageSort, !u.editing && !waiting, pressed)
+		u.paint, u.controls = c.img, c.hits
 		u.dirty, u.waiting = false, waiting
 	}
 	for _, h := range u.controls {
@@ -91,7 +90,7 @@ func (u *bookUI) compactFrame(a *bookArt, screen image.Point, tiles []bookHit, w
 	u.hover(u.cursor)
 }
 
-func (u *bookUI) compactMouse(pt image.Point, down, waiting bool) (bool, bookRequest) {
+func (u *storageUI) mouse(pt image.Point, down, waiting bool) (bool, storageRequest) {
 	if down && !waiting && !u.held && !u.editing && !u.inside(pt) {
 		for i := len(u.behind) - 1; i >= 0; i-- {
 			if u.behind[i].inside(pt) {
@@ -104,7 +103,7 @@ func (u *bookUI) compactMouse(pt image.Point, down, waiting bool) (bool, bookReq
 	if target.action.footerButton() || u.held && u.pressed.action.footerButton() {
 		u.dirty = true
 	}
-	var none bookRequest
+	var none storageRequest
 	if u.dragging {
 		u.moveWindow(pt)
 		if !down {
@@ -113,16 +112,16 @@ func (u *bookUI) compactMouse(pt image.Point, down, waiting bool) (bool, bookReq
 		}
 		return true, none
 	}
-	used := target.action != bookBackground
+	used := target.action != storageBackground
 	if down {
 		u.held, u.pressed, u.atPress = used, target, u.snapshot
-		if target.action == bookDrag && !waiting {
+		if target.action == storageDrag && !waiting {
 			u.dragging = true
 			u.grab = pt.Sub(u.position)
 		}
 		return used, none
 	}
-	ok := u.held && u.snapshot == u.atPress && target == u.pressed && (!waiting || target.action == bookClose)
+	ok := u.held && u.snapshot == u.atPress && target == u.pressed && (!waiting || target.action == storageClose)
 	used = used || u.held
 	u.held, u.atPress = false, nil
 	if !ok {
@@ -130,52 +129,62 @@ func (u *bookUI) compactMouse(pt image.Point, down, waiting bool) (bool, bookReq
 	}
 	b := u.snapshot
 	u.notice, u.dirty = "", true
-	if u.editing && target.action != bookClose && target.action != bookRename {
+	if u.editing && target.action != storageClose && target.action != storageRename {
 		return true, none
 	}
 	switch target.action {
-	case bookDropTile:
-		q, why := b.request(bookDirect, target.tile, mapTile{}, nativeBook, 0)
+	case storageDropTile:
+		q, why := b.request(storageDirect, target.tile, 0)
 		if why != "" {
 			u.notice = why
 			return true, none
 		}
 		return true, q
-	case bookSort:
-		u.sortCase()
-	case bookRename:
+	case storageSort:
+		u.sortContainer()
+	case storageRename:
 		if u.editing {
 			u.saveName = true
 		} else {
 			u.editing = true
-			u.draft = b.cases[u.focus].wood.title
+			u.draft = b.containers[u.focus].carrier.title
 		}
-	case bookShelf, bookPickup:
-		kind := bookWithdraw
-		if target.action == bookPickup {
-			kind = bookLift
+	case storageCellButton, storagePickup:
+		kind := storageWithdraw
+		if target.action == storagePickup {
+			kind = storageLift
 		} else if b.hand.ptr != 0 {
 			if u.slots[target.index] >= 0 {
 				u.notice = "Choose an empty slot."
 				return true, none
 			}
-			kind = bookDeposit
+			kind = storageDeposit
 		} else {
 			target.index = u.slots[target.index]
 		}
-		q, why := b.request(kind, u.focus, mapTile{}, nativeBook, target.index)
+		q, why := b.request(kind, u.focus, target.index)
 		if why != "" {
 			u.notice = why
 			return true, none
 		}
 		return true, q
-	case bookOpen, bookGround, bookClose:
-		return true, u.activate(target)
+	case storageOpen:
+		if b.containers[target.tile] != nil {
+			u.openContainer(target.tile)
+		}
+	case storageGround:
+		q, why := b.request(storageInstall, target.tile, 0)
+		if why == "" {
+			return true, q
+		}
+		u.notice = why
+	case storageClose:
+		u.closePage()
 	}
 	return true, none
 }
 
-func (u *bookUI) editKey(key uint32, shift bool) {
+func (u *storageUI) editKey(key uint32, shift bool) {
 	u.dirty = true
 	switch key {
 	case 27:
@@ -200,7 +209,7 @@ func (u *bookUI) editKey(key uint32, shift bool) {
 
 // Keep manually chosen slots while the room is active. The index always
 // addresses the current validated snapshot, never a pointer from a prior turn.
-func (u *bookUI) arrange(items []bookItem) {
+func (u *storageUI) arrange(items []storageItem) {
 	if u.positions == nil {
 		u.positions = make(map[uint32]int)
 	}

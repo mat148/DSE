@@ -156,12 +156,12 @@ func fastWalk(r reader, id uint32) bool {
 		return r(objectGroundCheck, code[:]) == nil && string(code[:]) == "\xcc\xf9\x01\x74\x5c\x80\xf9\x06" &&
 			r(0x486468, taken[:]) == nil && string(taken[:]) == "\x83\x78\x28\x00"
 	}
-	if id != bookWalk {
+	if id != storageWalk {
 		return false
 	}
 	var code [8]byte
 	var taken [4]byte
-	return r(bookWalk, code[:]) == nil && string(code[:]) == "\xcc\xf9\x01\x74\x22\x80\xf9\x06" &&
+	return r(storageWalk, code[:]) == nil && string(code[:]) == "\xcc\xf9\x01\x74\x22\x80\xf9\x06" &&
 		r(0x486219, taken[:]) == nil && string(taken[:]) == "\x80\x7d\x14\x00"
 }
 

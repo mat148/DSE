@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.6
+
+Portable storage uses package-defined items, recipes and artwork. Monster preferences follow requested capabilities. The legacy storage API and ingredient markers are retired. Review the [migration notes](docs/MODDING.md#portable-storage) before opening older saves.
+
 ## 0.40.0-alpha.5
 
 Launch game starts DSE automatically with enabled mods. Recovery and consent prompts appear before launch. Connect remains available for script-only games and for retrying a native game launched by this manager. DSE waits briefly for a newly launched process to appear and still checks its identity.
@@ -38,7 +42,7 @@ The [offline content loader](docs/PLAYTEST-039.md) combines enabled packages, ch
 
 ## 0.39.0-alpha.1
 
-The [offline Bookcases preview](docs/PLAYTEST-039.md) loads item data, artwork and an anvil recipe from one DSE ZIP. The launcher checks the package and original tables before starting the dedicated test game. The manager now distinguishes item detection from recipe availability. Use only the prepared disposable profile. Steam campaigns and Windows remain unverified.
+The [offline native content preview](docs/PLAYTEST-039.md) loads item data, artwork and an anvil recipe from one DSE ZIP. The launcher checks the package and original tables before starting the dedicated test game. The manager now distinguishes item detection from recipe availability. Use only the prepared disposable profile. Steam campaigns and Windows remain unverified.
 
 # 0.38 release notes
 

@@ -273,22 +273,22 @@ func (o playOptions) connect(d *session, ch character, w worldView, h *scriptHos
 	d.log.enqueue = p.enqueue
 	go p.worker(h, o.store, o.out)
 	started := time.Now()
-	if p.hud != nil && (p.objects != nil || len(p.capture.bookRecipes()) != 0) {
+	if p.hud != nil && (p.objects != nil || p.capture.hasStorage()) {
 		dir, _ := d.p.imagePath()
 		if dir != "" {
 			dir = filepath.Dir(dir)
 		}
-		for _, rule := range p.capture.books {
+		for _, rule := range p.capture.storageRules {
 			if rule != nil {
-				d.book.art.artwork = rule.artwork
-				d.book.art.panel = rule.panel
-				d.book.art.sprite = rule.sprite
+				d.storage.art.artwork = rule.artwork
+				d.storage.art.panel = rule.panel
+				d.storage.art.sprite = rule.sprite
 			}
 		}
-		d.book.art.init(dir)
+		d.storage.art.init(dir)
 	}
-	if p.hud != nil && len(p.capture.bookRecipes()) != 0 {
-		o.out.say(p.capture.bookStatus(p.catalog))
+	if p.hud != nil && p.capture.hasStorage() {
+		o.out.say(p.capture.storageStatus(p.catalog))
 	}
 	if p.capture.pursuitMode() != pursuitOff {
 		o.out.say("Monster pursuit ready. Waiting for Dredmor to find a detour.")

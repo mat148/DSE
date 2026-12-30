@@ -54,10 +54,8 @@ func simulateMods(pkgs []modPackage, presses []previewPress, sample *previewResu
 		return result
 	}
 	plan := h.subscriptions()
-	if recipes := plan.bookRecipes(); slices.Contains(recipes, nativeBook) {
+	if plan.hasStorage() {
 		result = append(result, "Portable storage registered. Place the configured item in the Pocket Dimension for 48 slots.")
-	} else if n := len(recipes); n != 0 {
-		result = append(result, fmt.Sprintf("Pocket Dimension storage registered. %d recipes, 48 slots per container.", n))
 	}
 	if plan.wantsAwareness(sightFacing) {
 		result = append(result, "Horizontal vision correction registered.")

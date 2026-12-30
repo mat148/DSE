@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const bookHand = -2
+const storageHand = -2
 
 // Only while packed, reserve a separate rock cell for the contents. The
 // short suffix travels on the actual item through native saves and drops.
@@ -29,16 +29,16 @@ func unpackTitle(s string) (mapTile, string, bool) {
 
 // Never allocate or modify a heap-backed C++ string. Include its size and
 // every old word in the checked transaction, leaving capacity untouched.
-func (r reader) titleChanges(it bookItem, name string) ([]bookWord, error) {
+func (r reader) titleChanges(it storageItem, name string) ([]storageWord, error) {
 	if !it.fixture() || !it.canUse() || len(name) > 15 || strings.IndexByte(name, 0) >= 0 {
 		return nil, unstable
 	}
 	// The common object tag is serialized even on ordinary items.
 	// Never change equipment flags or overwrite another tag.
-	previous := caseTag(it.title)
-	return r.shortBookString(uintptr(it.ptr)+0x78, previous, caseTag(name))
+	previous := containerTag(it.title)
+	return r.shortStorageString(uintptr(it.ptr)+0x78, previous, containerTag(name))
 }
-func caseTag(name string) string {
+func containerTag(name string) string {
 	if name == "" {
 		return ""
 	}
@@ -47,7 +47,7 @@ func caseTag(name string) string {
 	}
 	return "B--:" + name
 }
-func caseName(tag string) (string, bool) {
+func containerName(tag string) (string, bool) {
 	if tag == "" {
 		return "", true
 	}
@@ -58,9 +58,9 @@ func caseName(tag string) (string, bool) {
 	if tag[1:3] != "--" {
 		title += " #" + tag[1:3]
 	}
-	return title, caseTag(title) == tag
+	return title, containerTag(title) == tag
 }
-func (r reader) shortBookString(at uintptr, previous, name string) ([]bookWord, error) {
+func (r reader) shortStorageString(at uintptr, previous, name string) ([]storageWord, error) {
 	if len(previous) > 15 || len(name) > 15 {
 		return nil, unstable
 	}
@@ -71,26 +71,26 @@ func (r reader) shortBookString(at uintptr, previous, name string) ([]bookWord, 
 	var next [20]byte
 	copy(next[:], name)
 	binary.LittleEndian.PutUint32(next[16:], uint32(len(name)))
-	var words []bookWord
+	var words []storageWord
 	for i := 0; i < 20; i += 4 {
-		words = append(words, bookWord{at + uintptr(i), uintAt(old[:], i), uintAt(next[:], i)})
+		words = append(words, storageWord{at + uintptr(i), uintAt(old[:], i), uintAt(next[:], i)})
 	}
 	return words, nil
 }
 
 // Armor builds a temporary display string in the caller's output buffer.
-// Only customize an exact Bookcase result for a tagged live bag item.
+// Only customize an exact Container result for a tagged live bag item.
 // Leave the item definition and the saved instance untouched.
-func (r reader) bookDisplayName(it bookItem, out uint32) ([]bookWord, error) {
+func (r reader) storageDisplayName(it storageItem, out uint32) ([]storageWord, error) {
 	if !it.fixture() || !it.canUse() || it.inBag != 1 || it.bx >= 8 || it.by >= 6 || !valid(out) || out%4 != 0 || out > 0xffffffe0 {
 		return nil, unstable
 	}
-	name := caseLabel(it)
+	name := containerLabel(it)
 	if name == it.container || len(name) > 11 || strings.ContainsAny(name, "%#\x00\r\n") {
 		return nil, unstable
 	}
 	slot := beltSlots + int(it.by*8+it.bx)
-	ptr, e := r.word(bookSlot(0, slot))
+	ptr, e := r.word(storageSlot(0, slot))
 	if e != nil || ptr != it.ptr {
 		return nil, unstable
 	}
@@ -102,32 +102,32 @@ func (r reader) bookDisplayName(it bookItem, out uint32) ([]bookWord, error) {
 		return nil, unstable
 	}
 	if uintAt(hdr[:], 20) == 15 {
-		return r.shortBookString(at, it.container, name)
+		return r.shortStorageString(at, it.container, name)
 	} // legacy shield
 	buf := uintAt(hdr[:], 0)
-	bookDefaultTitle := it.container + " (Unlabeled)"
-	lenDefault := uint32(len(bookDefaultTitle))
+	storageDefaultTitle := it.container + " (Unlabeled)"
+	lenDefault := uint32(len(storageDefaultTitle))
 	title := it.container + " (" + name + ")"
 	if lenDefault >= 24 || !valid(buf) || buf%4 != 0 || buf > 0xffffffdf || uintAt(hdr[:], 16) != lenDefault || uintAt(hdr[:], 20) != 31 || len(title) > 22 {
 		return nil, unstable
 	}
 	var old, next [24]byte
-	if r(uintptr(buf), old[:]) != nil || string(old[:lenDefault]) != bookDefaultTitle || old[lenDefault] != 0 {
+	if r(uintptr(buf), old[:]) != nil || string(old[:lenDefault]) != storageDefaultTitle || old[lenDefault] != 0 {
 		return nil, unstable
 	}
 	copy(next[:], title)
-	var words []bookWord
+	var words []storageWord
 	for i := 0; i < len(next); i += 4 {
-		words = append(words, bookWord{uintptr(buf) + uintptr(i), uintAt(old[:], i), uintAt(next[:], i)})
+		words = append(words, storageWord{uintptr(buf) + uintptr(i), uintAt(old[:], i), uintAt(next[:], i)})
 	}
-	return append(words, bookWord{at + 16, lenDefault, uint32(len(title))}), nil
+	return append(words, storageWord{at + 16, lenDefault, uint32(len(title))}), nil
 }
 
 // A saved carrier can outlive its contents. Never reuse a cell claimed
 // by a visible carrier, even when the tile currently looks empty.
-func (b *bookWorld) carryClaims() map[mapTile]int {
+func (b *storageWorld) carryClaims() map[mapTile]int {
 	var claims map[mapTile]int
-	add := func(it bookItem) {
+	add := func(it storageItem) {
 		if it.fixture() {
 			if key, _, ok := unpackTitle(it.title); ok {
 				if claims == nil {

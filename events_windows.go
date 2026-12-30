@@ -34,7 +34,7 @@ func (d *session) sites() []gameSite {
 
 type session struct {
 	hud          hudRenderer
-	book         bookService
+	storage      storageService
 	probe        *frameProbe
 	armed        chan<- struct{} // Optional one-shot signal for the isolated playtest.
 	bar          hotbar
@@ -120,7 +120,7 @@ func stoppingNow(stop <-chan struct{}) bool {
 // Stop may arrive during an engine callback. Keep its completion sites
 // armed until the game has consumed every temporary value.
 func (d *session) draining() bool {
-	return d.bar.saving || d.bar.busy || d.book.turn != nil || d.play != nil && (d.play.cast.sp != 0 || d.play.chase.pending.ptr != 0)
+	return d.bar.saving || d.bar.busy || d.storage.turn != nil || d.play != nil && (d.play.cast.sp != 0 || d.play.chase.pending.ptr != 0)
 }
 
 func (d *session) verifyDetached() error {
@@ -181,14 +181,14 @@ func (d *session) loop(stop <-chan struct{}) (loopErr error) {
 	lastSample := time.Now()
 	sample := func() {
 		lastSample = time.Now()
-		if d.probe == nil && ready && !stopping && pending < 0 && result == nil && (d.play == nil || d.play.cast.sp == 0 && d.play.chase.pending.ptr == 0 && d.book.turn == nil) {
+		if d.probe == nil && ready && !stopping && pending < 0 && result == nil && (d.play == nil || d.play.cast.sp == 0 && d.play.chase.pending.ptr == 0 && d.storage.turn == nil) {
 			w, readErr := reader(d.p.read).worldView()
 			ms := time.Since(start).Milliseconds()
 			result = world.observe(&d.log, w, readErr, ms)
 			if result == nil && d.play != nil {
 				result = d.play.idle(&d.log, d.p.read, &world, ms)
-				if result == nil && d.play.hud != nil && !d.hud.disabled && len(d.play.capture.books) > 0 && !world.gap && !world.previous.down && world.previous.player != 0 && world.previous.equal(world.candidate) {
-					result = d.scheduleBookcase(world.previous.depth == pocketDepth)
+				if result == nil && d.play.hud != nil && !d.hud.disabled && len(d.play.capture.storageRules) > 0 && !world.gap && !world.previous.down && world.previous.player != 0 && world.previous.equal(world.candidate) {
+					result = d.scheduleContainer(world.previous.depth == pocketDepth)
 				}
 				if result == nil && d.bar.needsDraw(d.play) {
 					result = d.scheduleBar()
@@ -227,7 +227,7 @@ func (d *session) loop(stop <-chan struct{}) (loopErr error) {
 		}
 		// With a HUD, presentation events can arrive faster than the idle
 		// timeout indefinitely. Sample only between completed debug events.
-		if d.play != nil && d.play.hud != nil && !d.hud.disabled && time.Since(lastSample) >= worldInterval*time.Millisecond && pending < 0 && ready && !stopping && result == nil && d.play.cast.sp == 0 && d.play.chase.pending.ptr == 0 && d.book.turn == nil && !d.bar.saving && !d.bar.busy {
+		if d.play != nil && d.play.hud != nil && !d.hud.disabled && time.Since(lastSample) >= worldInterval*time.Millisecond && pending < 0 && ready && !stopping && result == nil && d.play.cast.sp == 0 && d.play.chase.pending.ptr == 0 && d.storage.turn == nil && !d.bar.saving && !d.bar.busy {
 			sample()
 		}
 		ok, _, err := k("WaitForDebugEvent").Call(uintptr(unsafe.Pointer(&ev)), worldInterval)
@@ -316,7 +316,7 @@ func (d *session) loop(stop <-chan struct{}) (loopErr error) {
 							if !d.hud.disabled {
 								if err := d.handleHUD(s.handler, &regs); err != nil {
 									d.hud.disabled = true
-									d.book.pending = nil
+									d.storage.pending = nil
 									d.hud.hide()
 									d.play.hud.suspend()
 									d.play.out.say("In-game HUD off for this session. " + err.Error() + ". Other mod features remain enabled.")
@@ -327,9 +327,9 @@ func (d *session) loop(stop <-chan struct{}) (loopErr error) {
 						if result == nil && !stopping {
 							result = d.probe.visit(s, &regs)
 						}
-					} else if d.play != nil && s.handler == bookQueue {
-						if e := d.bookStep(&regs, stopping || result != nil || stoppingNow(stop)); e != nil {
-							if d.book.turn != nil {
+					} else if d.play != nil && s.handler == storageQueue {
+						if e := d.storageStep(&regs, stopping || result != nil || stoppingNow(stop)); e != nil {
+							if d.storage.turn != nil {
 								return e
 							}
 							result = errors.Join(result, e)
@@ -388,7 +388,7 @@ func (d *session) loop(stop <-chan struct{}) (loopErr error) {
 						}
 						finished = i
 					}
-					if quick || d.probe == nil && (s.handler == bookWorldTip && regs[46] == inventoryTip || barrierSkip(s.handler, regs[46])) {
+					if quick || d.probe == nil && (s.handler == storageWorldTip && regs[46] == inventoryTip || barrierSkip(s.handler, regs[46])) {
 						if !quick {
 							if e := d.change(i, true); e != nil {
 								return e
@@ -411,7 +411,7 @@ func (d *session) loop(stop <-chan struct{}) (loopErr error) {
 				}
 			case code == single && tid == d.tid && pending >= 0 && pc == d.sites()[pending].pc+uint32(len(d.sites()[pending].instruction)):
 				s := d.sites()[pending]
-				if d.probe == nil && (s.handler == bookQueue || hudSite(s.handler) || pursuitSite(s.handler) || awarenessSite(s.handler)) {
+				if d.probe == nil && (s.handler == storageQueue || hudSite(s.handler) || pursuitSite(s.handler) || awarenessSite(s.handler)) {
 					// Input, presentation and monster decisions have no post-step event.
 				} else if d.probe != nil {
 					detach = result != nil
@@ -464,7 +464,7 @@ func (d *session) loop(stop <-chan struct{}) (loopErr error) {
 					detach = false
 				}
 				// Movement and turn sites can become unnecessary during this very step.
-				rearm := d.probe != nil || !(hudSite(s.handler) || s.handler == bookQueue || pursuitSite(s.handler) || awarenessSite(s.handler) || s.handler == turnWrite) || d.wants(s) || s.handler == bookQueue && d.book.turn != nil
+				rearm := d.probe != nil || !(hudSite(s.handler) || s.handler == storageQueue || pursuitSite(s.handler) || awarenessSite(s.handler) || s.handler == turnWrite) || d.wants(s) || s.handler == storageQueue && d.storage.turn != nil
 				if !detach && rearm && s.handler != barDraw && !(d.hud.disabled && hudSite(s.handler)) {
 					if e := d.change(pending, true); e != nil {
 						result = e
