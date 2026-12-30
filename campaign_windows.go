@@ -107,6 +107,43 @@ func runCampaign(game, data string, s saveStore, pkgs, installed []modPackage) (
 	return uint32(cmd.Process.Pid), id, nil
 }
 
+// Resolve the warning before either native staging or releaseCampaign.
+// Neither path can safely proceed while a session journal is active.
+func (a *manager) reviewInterrupted(store saveStore) bool {
+	if _, err := os.Lstat(store.journal()); os.IsNotExist(err) {
+		return true
+	}
+	if a.active {
+		a.notify("Stop DSE and close Dredmor before reviewing recovery.")
+		return false
+	}
+	marker := store.readMarker()
+	if marker == nil || marker["version"] == "" {
+		a.notify("DSE couldn't read the previous session record. Check Active.json in Backups.")
+		a.click(uiBackups)
+		return false
+	}
+	message := "DSE did not record a clean exit."
+	if slot := marker["slot"]; safeSlot(slot) {
+		message += "\nLast character slot: " + slot
+		if _, err := os.Lstat(filepath.Join(store.gameDir, slot)); os.IsNotExist(err) {
+			message += "\nThis slot is missing. This can happen after permadeath or if the character was never saved."
+		}
+	}
+	message += "\n\n" + store.recoveryHint() + "Keep the saves currently on this computer?\n\nYes — Back up current files, archive this warning and continue. No save will be restored.\n\nNo — Open Backups and stop. To recover a save, use Restore with a matching ZIP from Recovery.\n\nCancel — Keep the warning and stop."
+	switch msgBox(a.win, "Review interrupted Dredmor session", message, 0x133) {
+	case 6:
+		if err := store.archiveWarning(marker, requireClosedGame); err != nil {
+			a.error(err)
+			return false
+		}
+		return true
+	case 7:
+		a.click(uiBackups)
+	}
+	return false
+}
+
 func (a *manager) campaignLaunch() bool {
 	var pkgs []modPackage
 	if n, _ := a.lib.active(); n > 0 {
@@ -128,6 +165,9 @@ func (a *manager) campaignLaunch() bool {
 		return true
 	}
 	store := saveStore{root, filepath.Join(a.lib.data(), "Saves")}
+	if !a.reviewInterrupted(store) {
+		return true
+	}
 	if len(files) == 0 && store.checkCampaign("") == nil {
 		if err = store.releaseCampaign(); err != nil {
 			a.error(err)

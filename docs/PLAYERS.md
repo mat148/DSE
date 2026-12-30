@@ -39,6 +39,8 @@ Choose **Launch game** with mods enabled. DSE starts automatically after you acc
 
 ## Recover a save
 
+If **Launch game** reports an interrupted session, close Dredmor and pause sync. Check the named character before continuing. Choose **Yes** to keep current files. DSE verifies a backup of the current profile and moves the warning into a Reviewed-session folder under Backups. Normal campaign and recipe checks still apply. Choose **No** to inspect Backups or **Cancel** to stop. Both keep the warning active. If a save is missing unexpectedly, check for a matching recovery ZIP before continuing.
+
 Close the game and stop monitoring. Preserve the current files first. In DSE use **Backups** to locate a complete recovery ZIP and **Restore** to select the matching character, slot and date. Restoration rolls the entire slot and its checkpoint back together. Never combine individual levels, inventory files or checkpoints. Keep sync paused until you verify the result. Review the [full recovery procedure](START%20HERE.txt) before acting, especially after an interrupted restore.
 
 When reporting a problem, share the exact message and redacted log excerpt. Keep saves, recovery archives, account names and personal paths private.
