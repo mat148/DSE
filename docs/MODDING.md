@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.40.0-alpha.8 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.40.0-alpha.9 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 

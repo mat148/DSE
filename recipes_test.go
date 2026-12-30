@@ -230,3 +230,48 @@ func TestRecipeCollisionAndRace(t *testing.T) {
 		t.Fatal("concurrent change overwritten")
 	}
 }
+
+func TestRecipeAutosaveIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		slot, name string
+		depth      int32
+		valid      bool
+	}{
+		{autoSlot, "Ada", -1, true},
+		{autoSlot, "Ada", 0, true},
+		{autoSlot, "Eva", 0, false},
+		{"other.dredmorsave", "Ada", 0, false},
+		{autoSlot, "Ada", -3, false},
+	} {
+		s := saveStore{t.TempDir(), filepath.Join(t.TempDir(), "Saves")}
+		ch := makeRecipeSave(t, s, "Ada")
+		dst := filepath.Join(s.gameDir, tc.slot)
+		if err := os.Rename(filepath.Join(s.gameDir, ch.Slot), dst); err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range []string{"metadata.dat", "savegame.dat"} {
+			path := filepath.Join(dst, file)
+			b, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if file == "metadata.dat" {
+				copy(b[12:], tc.name)
+				binary.LittleEndian.PutUint32(b[len(b)-36:], uint32(tc.depth))
+			} else {
+				binary.LittleEndian.PutUint32(b[len(b)-12:], uint32(tc.depth))
+			}
+			if err := os.WriteFile(path, b, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		r, _ := recipeFixture()
+		plan, err := s.planRecipes(tc.slot, t.TempDir(), r, nil)
+		if (err == nil) != tc.valid {
+			t.Fatalf("%+v: %v", tc, err)
+		}
+		if tc.valid && (plan == nil || plan.ch.Slot != tc.slot || plan.ch.Name != tc.name) {
+			t.Fatal("migration left physical slot")
+		}
+	}
+}

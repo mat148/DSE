@@ -200,7 +200,7 @@ func savedLevelIndex(game []byte, depth int32) (uint32, error) {
 
 func savedDirectory(game []byte, depth int32, countOut *uint32) (uint32, error) {
 	bad := errors.New("inconsistent Dredmor level directory")
-	if len(game) < 20 || string(game[:4]) != "DRDM" || depth < 0 && depth != pocketDepth || depth > 4095 {
+	if len(game) < 20 || string(game[:4]) != "DRDM" || depth < 0 && depth != pocketDepth && depth != -1 || depth > 4095 {
 		return 0, bad
 	}
 	if uintAt(game, 4) != 1 || uintAt(game, 8) != 1 || uintAt(game, 12) != 4 {

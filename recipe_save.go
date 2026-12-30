@@ -45,7 +45,15 @@ func (s saveStore) planRecipes(slot, tmp string, r recipeLayout, prior []int) (*
 	}
 	ch := character{string(meta[12 : 12+uintAt(meta, 8)]), slot}
 	game, e := readLimited(dir, "savegame.dat", 16<<20)
-	if e != nil || len(game) < 24 || uintAt(game, 16) > uint32(len(game)-24) || !strings.EqualFold(string(game[20:20+uintAt(game, 16)]), slot) {
+	if e != nil || len(game) < 24 || uintAt(game, 16) > uint32(len(game)-24) {
+		return nil, errors.New("unexpected save identity")
+	}
+	// Dredmor records the original character slot inside an autosave.
+	// Validate against metadata, but keep all reads, writes and checkpoints
+	// scoped to the physical autosave directory.
+	embeddedSlot := string(game[20 : 20+uintAt(game, 16)])
+	if !strings.EqualFold(embeddedSlot, slot) && !(strings.EqualFold(slot, autoSlot) &&
+		safeSlot(embeddedSlot) && strings.EqualFold(embeddedSlot, ch.Name+".dredmorsave")) {
 		return nil, errors.New("unexpected save identity")
 	}
 	var count uint32

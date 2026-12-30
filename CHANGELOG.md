@@ -1,5 +1,11 @@
 # DSE release notes
 
+## 0.40.0-alpha.9
+
+Fixed a launch failure when an autosave contains the original character’s save filename or references a special floor numbered -1. DSE checks the embedded name against the character metadata and keeps autosave changes separate from manual saves.
+
+The launcher now explains when to use Connect for a manually started game and when enabled mods need Launch game to load items or recipes at startup.
+
 ## 0.40.0-alpha.8
 
 Mods can opt into follower and hostile shopkeeper routing with `dse.extend_pursuit`. Confirmed pursuit events now identify the actor’s role. Existing pursuit policies continue to apply to enemies by default.

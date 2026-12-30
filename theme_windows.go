@@ -178,7 +178,7 @@ func (a *manager) paint(dc uintptr) {
 	}
 	a.panel(dc, 362, 362, 572, 68)
 	a.label(dc, "Save recovery", 382, 380, 274, 33, 16, 600, ink, middle)
-	info := "Launch game starts DSE automatically. Use Connect for an open game."
+	info := "Launch game connects automatically. For script-only mods, Connect also works with a manually started game."
 	if n == 0 {
 		info = "Enable a mod to start a game session."
 	}
@@ -191,8 +191,13 @@ func (a *manager) paint(dc uintptr) {
 	if s := a.git.checks[""]; s.summary == "Update available" && !a.active {
 		info = "DSE " + s.available + " available on GitHub. Installed " + alphaVersion + "."
 	}
-	if e, ok := a.selected(); ok && !a.lib.preview && len(e.pkg.content) > 0 && !a.active {
-		info = "Experimental native content. Close Dredmor, then use Launch game with the same mods each time."
+	if !a.lib.preview && !a.active {
+		for _, entry := range a.lib.entries {
+			if a.lib.choices.selected(entry) && len(entry.pkg.content) > 0 {
+				info = shortText(entry.pkg.Name, 32) + " needs content at startup. Close Dredmor and choose Launch game."
+				break
+			}
+		}
 	}
 	tone := slate
 	if a.notice != "" {

@@ -509,7 +509,7 @@ func (a *manager) startPlay(auto bool) {
 	if a.lib.preview || len(files) > 0 {
 		pid, err := findGame()
 		if !a.lib.matchesLaunch(id, pid, err, auto) {
-			a.error(errors.New("Close Dredmor and use Launch game in DSE to load the enabled content."))
+			a.error(errors.New("Manual games support script-only mods. To load enabled content, close Dredmor and choose Launch game."))
 			return
 		}
 	} else if a.lib.gamePID != 0 {

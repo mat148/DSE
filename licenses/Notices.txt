@@ -1,4 +1,4 @@
-Dredmor Script Extender 0.40.0-alpha.8
+Dredmor Script Extender 0.40.0-alpha.9
 
 DSE code is licensed under MIT. See DSE.txt.
 
