@@ -53,3 +53,50 @@ func TestFollowerFurniture(t *testing.T) {
 		t.Fatal("ignored work limit")
 	}
 }
+
+// Two open chests north of a bookshelf and three decorative shelves.
+// The left detour is shorter. Closing it should send the follower east.
+func TestFollowerShelfRow(t *testing.T) {
+	const base = 0x100000
+	f := pursuitFrame{pursuitKey: pursuitKey{role: follower, width: 6, height: 3, tiles: base}, from: mapTile{1, 2}, goal: mapTile{3, 0}}
+	data := make([]byte, 2048)
+	read := reader(func(at uintptr, b []byte) error { copy(b, data[at-base:]); return nil })
+	put := func(off int, v uint32) { binary.LittleEndian.PutUint32(data[off:], v) }
+	for i := 0; i < 18; i++ {
+		put(i*56, 1)
+	}
+	place := func(x, y int, kind uint32) {
+		i := y*6 + x
+		root := 1024 + i*32
+		put(i*56+36, uint32(base+root))
+		put(i*56+40, 1)
+		for _, off := range []int{0, 4} {
+			put(root+off, uint32(base+root+8))
+			put(root+8+off, uint32(base+root))
+		}
+		put(root+16, uint32(base+root+20))
+		put(root+20, kind)
+	}
+	place(1, 1, bookshelfClass)
+	for x := 2; x <= 4; x++ {
+		place(x, 1, customBlockerClass)
+	}
+	place(1, 0, 0x5b0034)
+	place(2, 0, 0x5b0034)
+	place(0, 2, 0x5af9d4)
+	for _, want := range []mapTile{{0, 2}, {0, 1}, {0, 0}, {1, 0}, {2, 0}} {
+		if got, ok := f.followStep(read); !ok || got != want {
+			t.Fatalf("from %v got %v, want %v", f.from, got, want)
+		}
+		f.from = want
+	}
+	f.from = mapTile{1, 2}
+	put(6*56, 2)
+	if got, ok := f.followStep(read); !ok || got != (mapTile{2, 2}) {
+		t.Fatal("missed east detour", got)
+	}
+	put(11*56, 2)
+	if _, ok := f.followStep(read); ok {
+		t.Fatal("crossed solid shelf row")
+	}
+}

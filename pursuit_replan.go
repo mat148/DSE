@@ -160,9 +160,13 @@ func (r *pursuitRoute) replan(f pursuitFrame, read reader, intercept bool) []map
 	return cut
 }
 
-// Observed on a vending machine on regular dungeon floor. Other objects,
-// including loose items, must not block a route merely by being present.
-const vendingMachineClass = 0x5af324
+// Solid native fixtures on ordinary floor in the supported build.
+// Open chests, spent effects and loose loot can share walkable tiles.
+const (
+	vendingMachineClass = 0x5af324
+	bookshelfClass      = 0x5af42c
+	customBlockerClass  = 0x5afd5c
+)
 
 type floorContents struct{ root, count uint32 }
 
@@ -187,7 +191,8 @@ func (c floorContents) passable(read reader) (clear, ok bool) {
 		if err != nil || !valid(kind) {
 			return false, false
 		}
-		if kind == vendingMachineClass {
+		switch kind {
+		case vendingMachineClass, bookshelfClass, customBlockerClass:
 			clear = false
 		}
 		prev, at = at, uintAt(link[:], 0)
