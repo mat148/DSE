@@ -40,7 +40,7 @@ func (read reader) pursuitDistances(f pursuitFrame, budget int) map[mapTile]int 
 			return nil
 		}
 		for x := left; x <= right; x++ {
-			if pursuitGround(row[(x-left)*56:]) && !f.scene.blocked(mapTile{x, y}) {
+			if f.walkable(row[(x-left)*56:]) && !f.scene.blocked(mapTile{x, y}) {
 				dist[mapTile{x, y}] = 0
 			}
 		}

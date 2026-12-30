@@ -1,9 +1,10 @@
 package main
 
-// The original game uses the same pathfinder for several purposes. Listen
-// only at the return to the monster's player-pursuit branch, and at its
-// two direction comparisons. Never alter a route, entity or tile in memory.
+// Follow and chase have separate direction comparisons. Leave target
+// selection, collision checks and execution to the original game.
 const (
+	followX           = 0x4bcb8e
+	followY           = 0x4bcbcb
 	pursuitFound      = 0x4c3418
 	pursuitX          = 0x4c30d8
 	pursuitY          = 0x4c3112
@@ -20,7 +21,7 @@ func barrierSite(id uint32) bool {
 }
 
 func pursuitSite(id uint32) bool {
-	return barrierSite(id) || id == pursuitFound || id == pursuitX || id == pursuitY
+	return id == followX || id == followY || barrierSite(id) || id == pursuitFound || id == pursuitX || id == pursuitY
 }
 
 // Read only checked, bounded spans of the 32-bit game's temporary result.
@@ -75,13 +76,26 @@ func (r reader) pursuitPath(f pursuitFrame, ptr, sp uint32) []mapTile {
 }
 
 func (p *playSession) pursuitFrame(r reader, ptr uint32) (pursuitFrame, bool) {
+	return p.movementFrame(r, ptr, false)
+}
+
+func (p *playSession) movementFrame(r reader, ptr uint32, following bool) (pursuitFrame, bool) {
 	var f pursuitFrame
 	tr := p.track
 	if tr == nil || tr.gap || tr.player != p.player || !valid(ptr) {
 		return f, false
 	}
 	a, ok := tr.prev[ptr]
-	if !ok || a.id <= 0 || a.ptr != ptr || a.kind != monsterClass || a.owner != "" || a.Dead || a.HP < 1 {
+	if !ok || a.id <= 0 || a.ptr != ptr || a.Dead || a.HP < 1 {
+		return f, false
+	}
+	role := enemy
+	if following {
+		role = follower
+	} else if a.kind == braxClass {
+		role = shopkeeper
+	}
+	if !a.matchesRole(role) || role != enemy && p.capture.roleMode(role) == pursuitOff {
 		return f, false
 	}
 	if !p.ownsPlayer(r) {
@@ -103,23 +117,14 @@ func (p *playSession) pursuitFrame(r reader, ptr uint32) (pursuitFrame, bool) {
 		if live.ptr != ptr {
 			continue
 		}
-		if live.Dead || live.HP < 1 || live.HP > live.Max || live.Max != a.Max || live.owner != "" ||
+		if live.Dead || live.HP < 1 || live.HP > live.Max || live.Max != a.Max || !live.matchesRole(role) ||
 			live.kind != a.kind || live.def != a.def || live.Name != a.Name {
 			return f, false
 		}
-		summoned, e := r.word(uintptr(ptr) + 0x474)
-		if e != nil || summoned != 0 {
+		if !r.pursuitTarget(ptr, p.player, role) {
 			return f, false
 		}
-		active, e := r.word(uintptr(ptr) + 0x4e4)
-		if e != nil || active != 1 {
-			return f, false
-		}
-		focus, e := r.word(uintptr(ptr) + 0x3d8)
-		if e != nil || focus != 0 && focus != p.player {
-			return f, false
-		}
-		f.pursuitKey = pursuitKey{ro.world, tiles, ptr, live.def, v.Depth, v.Width, v.Height, a.id}
+		f.pursuitKey = pursuitKey{ro.world, tiles, ptr, live.def, v.Depth, v.Width, v.Height, a.id, role}
 		f.from = mapTile{live.X, live.Y}
 		f.goal = mapTile{v.X, v.Y}
 		f.clock = v.Clock
@@ -130,8 +135,40 @@ func (p *playSession) pursuitFrame(r reader, ptr uint32) (pursuitFrame, bool) {
 	return f, false
 }
 
+// Check the native intent again on every decision. A stored route never
+// authorizes a new target, ownership change or a shopkeeper leaving duty.
+func (r reader) pursuitTarget(ptr, player uint32, role pursuitRole) bool {
+	summoned, e := r.word(uintptr(ptr) + 0x474)
+	if e != nil || (role == follower) && summoned != 1 || role != follower && summoned != 0 {
+		return false
+	}
+	if role != follower {
+		active, e := r.word(uintptr(ptr) + 0x4e4)
+		if e != nil || active != 1 {
+			return false
+		}
+		if role == shopkeeper {
+			// Brax delegates to the monster chase only with this flag set.
+			var hostile [1]byte
+			if r(uintptr(ptr)+0x4fc, hostile[:]) != nil || hostile[0] != 1 {
+				return false
+			}
+		}
+	}
+	focus, e := r.word(uintptr(ptr) + 0x3d8)
+	if e != nil || focus != 0 && focus != player {
+		return false
+	}
+	return true
+}
+
 func pursuitGround(cell []byte) bool {
 	return cell[0] == 1 && cell[4]&1 == 0
+}
+
+// Shop floor is distinct from merchandise, walls and ordinary ground.
+func (f pursuitFrame) walkable(cell []byte) bool {
+	return pursuitGround(cell) || (f.role == shopkeeper || f.role == follower) && cell[0] == 13 && cell[4]&1 == 0
 }
 
 func (r reader) pursuitFloor(f pursuitFrame, t mapTile) bool {
@@ -140,7 +177,7 @@ func (r reader) pursuitFloor(f pursuitFrame, t mapTile) bool {
 	}
 	var b [8]byte
 	at := uintptr(f.tiles) + 56*uintptr(t.x+t.y*f.width)
-	return r(at, b[:]) == nil && pursuitGround(b[:])
+	return r(at, b[:]) == nil && f.walkable(b[:])
 }
 
 // Always consume an old route on a fresh search, even a failed one.
@@ -186,6 +223,9 @@ func (p *playSession) pursueX(r reader, g *[179]uint32, mode pursuitMode) {
 	if !ok || int32(g[44]) != f.goal.x || int32(g[43]) != f.from.x || !valid(g[49]) {
 		c.invalid++
 		return
+	}
+	if f.role == shopkeeper {
+		mode = p.capture.roleMode(shopkeeper)
 	}
 	prior := route.steps
 	to, revised, ok := route.next(f, mode, r)
@@ -233,4 +273,35 @@ func (c *pursuitState) pursueY(r reader, g *[179]uint32) {
 	if len(c.receipts) < maxPursuitRoutes {
 		c.receipts = append(c.receipts, step.pursuitReceipt)
 	}
+}
+
+// A companion has no native search result to reuse. Re-evaluate its
+// route to the current player on each return step, without interception.
+func (p *playSession) followPlayer(r reader, g *[179]uint32) {
+	if g[42] != p.player || !valid(g[49]) {
+		return
+	}
+	f, ok := p.movementFrame(r, g[40], true)
+	if !ok || int32(g[44]) != f.goal.x || int32(g[43]) != f.from.x {
+		return
+	}
+	to, ok := f.followStep(r)
+	if !ok {
+		return
+	}
+	p.chase.pending = pursuitStep{pursuitReceipt: pursuitReceipt{f.pursuitKey, f.from, to, f.clock, false}, stack: g[49], goalY: f.goal.y}
+	g[44] = uint32(to.x)
+}
+
+func (f pursuitFrame) followStep(r reader) (mapTile, bool) {
+	d := pursuitDistance(f.from, f.goal)
+	if f.role != follower || d < 2 || d > 24 || !f.contains(f.from) || !f.contains(f.goal) || f.scene.blocked(f.goal) {
+		return mapTile{}, false
+	}
+	route := pursuitRoute{}
+	path := route.shortest(f, r.pursuitDistances(f, int(d)+12))
+	if len(path) < 3 || !f.from.cardinalNeighbor(path[1]) || !r.pursuitFloor(f, path[1]) {
+		return mapTile{}, false
+	}
+	return path[1], true
 }

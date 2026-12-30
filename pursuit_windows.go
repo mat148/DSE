@@ -42,7 +42,7 @@ func (d *session) pursuitTurn(stop bool) error {
 func (d *session) handlePursuit(id uint32, g *[179]uint32, stop bool) error {
 	p := d.play
 	// Complete a started comparison pair even when Stop arrives in between.
-	if id == pursuitY {
+	if id == pursuitY || id == followY {
 		p.chase.pursueY(d.p.read, g)
 		return nil
 	}
@@ -64,14 +64,18 @@ func (d *session) handlePursuit(id uint32, g *[179]uint32, stop bool) error {
 		if len(p.chase.routes) > 0 {
 			return d.pursuitSwitch(turnWrite, true)
 		}
-	case pursuitX:
+	case pursuitX, followX:
 		original := g[44]
-		if !p.barrierDetour(d.p.read, g) && mode != pursuitOff {
+		second := uint32(pursuitY)
+		if id == followX {
+			second = followY
+			p.followPlayer(d.p.read, g)
+		} else if !p.barrierDetour(d.p.read, g) && mode != pursuitOff {
 			p.pursueX(d.p.read, g, mode)
 		}
 		if p.chase.pending.ptr != 0 {
 			// Secure the second comparison before committing the first.
-			if e := d.pursuitSwitch(pursuitY, true); e != nil {
+			if e := d.pursuitSwitch(second, true); e != nil {
 				p.chase.pending = pursuitStep{}
 				g[44] = original
 				return e

@@ -76,8 +76,10 @@ func (p *playSession) wants(site gameSite, core bool) bool {
 		return c.pursuitMode() != pursuitOff
 	case pursuitX:
 		return p.objects != nil || p.chase.due() && c.pursuitMode() != pursuitOff
-	case pursuitY:
-		return p.chase.pending.ptr != 0
+	case followX:
+		return c.roleMode(follower) != pursuitOff
+	case followY, pursuitY:
+		return p.chase.pending.ptr != 0 && (p.chase.pending.role == follower) == (site.handler == followY)
 	case saveDone:
 		return true
 	case turnWrite:

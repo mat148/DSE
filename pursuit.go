@@ -18,7 +18,46 @@ const (
 	maxPursuitPoints = 256
 )
 
+type pursuitRole uint8
+
+const (
+	enemy pursuitRole = iota
+	follower
+	shopkeeper
+)
+
+func (role pursuitRole) String() string {
+	switch role {
+	case follower:
+		return "follower"
+	case shopkeeper:
+		return "shopkeeper"
+	default:
+		return "enemy"
+	}
+}
+
+func (a actor) matchesRole(role pursuitRole) bool {
+	switch role {
+	case follower:
+		return a.kind == monsterClass && a.owner == "player"
+	case shopkeeper:
+		return a.kind == braxClass && a.owner == ""
+	case enemy:
+		return a.kind == monsterClass && a.owner == ""
+	}
+	return false
+}
+
+func (r *pursuitRule) extensions() uint8 {
+	if r == nil {
+		return 0
+	}
+	return r.extra
+}
+
 type pursuitRule struct {
+	extra   uint8
 	policy  pursuitMode
 	stopped atomic.Bool
 }
@@ -37,8 +76,15 @@ func (r *pursuitRule) mode() pursuitMode {
 }
 
 func (c capturePlan) pursuitMode() pursuitMode {
+	return c.roleMode(enemy)
+}
+
+func (c capturePlan) roleMode(role pursuitRole) pursuitMode {
 	var mode pursuitMode
 	for _, rule := range c.pursuits {
+		if role != enemy && rule.extensions()&(1<<role) == 0 {
+			continue
+		}
 		mode = max(mode, rule.mode())
 	}
 	return mode
@@ -53,6 +99,7 @@ type pursuitKey struct {
 	area, tiles, ptr, def uint32
 	depth, width, height  int32
 	id                    int
+	role                  pursuitRole
 }
 
 func (k pursuitKey) contains(t mapTile) bool {
@@ -171,13 +218,13 @@ func (p *playSession) observePursuit(f *gameFrame) {
 			continue
 		}
 		a, ok := p.track.prev[step.ptr]
-		if !ok || a.id != step.id || a.def != step.def || a.kind != monsterClass ||
-			a.Dead || a.HP < 1 || a.owner != "" || a.X != step.to.x || a.Y != step.to.y {
+		if !ok || a.id != step.id || a.def != step.def || !a.matchesRole(step.role) ||
+			a.Dead || a.HP < 1 || a.X != step.to.x || a.Y != step.to.y {
 			continue
 		}
 		c.confirmed++
 		p.emit(object{
-			"type": "monster.pursuit_step", "actor_id": a.id, "clock": f.v.Clock,
+			"type": "monster.pursuit_step", "actor_id": a.id, "clock": f.v.Clock, "role": step.role.String(),
 			"floor": f.v.Depth + 1, "adjusted": step.revised,
 			"from": object{"x": step.from.x, "y": step.from.y},
 			"to":   object{"x": a.X, "y": a.Y},

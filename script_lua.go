@@ -104,7 +104,7 @@ func loadScript(p modPackage) (*luaMod, error) {
 // API 1 bindings with the required argument count for each Lua call.
 var luaBindings = map[string]int{
 	"sprite_png": 2, "object_info": 3, "place_wide_object": 7, "sprite": 3, "place_object": 6, "object": 1, "remove_object": 1,
-	"on": 2, "pursuit": 1, "log": 1, "get": 1, "set": 2,
+	"on": 2, "pursuit": 1, "extend_pursuit": 1, "log": 1, "get": 1, "set": 2,
 	"container": 3, "correct_facing": 0, "prevent_random_peace": 0,
 	"player": 0, "monsters": 0, "actor": 1,
 	"inventory": 0, "equipment": 0, "item": 1, "statuses": 0,
@@ -192,7 +192,7 @@ func (m *luaMod) deliver(ev object, frame *gameFrame, data modValues) (modValues
 			storageRule.stop()
 			return nil, scriptOutput{}, err
 		}
-		if rule.mode() != m.pursuit.mode() || !awareness.same(m.awareness) || !storageRule.same(m.storageRule) {
+		if rule.extensions() != m.pursuit.extensions() || rule.mode() != m.pursuit.mode() || !awareness.same(m.awareness) || !storageRule.same(m.storageRule) {
 			rule.stop()
 			awareness.stop()
 			storageRule.stop()
@@ -342,6 +342,18 @@ func (m *luaMod) invoke(name string, c *rt.GoCont) (rt.Cont, error) {
 			return nil, fmt.Errorf("register %s only once", name)
 		}
 		*flag = true
+		return c.Next(), nil
+	}
+	if name == "extend_pursuit" {
+		if a != nil || m.pursuit == nil {
+			return nil, errors.New("extend_pursuit requires a pursuit policy at load time")
+		}
+		group, ok := c.Arg(0).TryString()
+		role := map[string]pursuitRole{"followers": follower, "shopkeepers": shopkeeper}[group]
+		if !ok || role == enemy || m.pursuit.extra&(1<<role) != 0 {
+			return nil, errors.New("extend_pursuit accepts followers or shopkeepers once each")
+		}
+		m.pursuit.extra |= 1 << role
 		return c.Next(), nil
 	}
 	if name == "pursuit" {

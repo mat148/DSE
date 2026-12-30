@@ -1,6 +1,6 @@
 # DSE modding guide for API 1
 
-DSE 0.40.0-alpha.7 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
+DSE 0.40.0-alpha.8 runs Lua source next to the original Windows game. The public API uses copied values and temporary actor IDs. It exposes no game pointers, filesystem, native calls or generic memory access. Use trusted mods. Runtime limits reduce the impact of mistakes and do not guarantee security against hostile code.
 
 ## Developer template and playable example
 
@@ -199,7 +199,7 @@ Every handler receives one table with `type`. Captured rows also include seq, el
 | monster.guard_ended | Private. actor_id, reason, threshold, armed_clock and absorbed. Check reason for triggered, expired or a cancellation. |
 | damage.zero | A computed zero total. Requires Combat details. |
 | monster.death | victim and, when linked, damage_seq and source. A missing monster alone never proves a death. |
-| monster.pursuit_step | actor_id, floor, clock, from, to, adjusted. Confirms a requested step on the next stable turn. This event accepts no game actions. |
+| monster.pursuit_step | actor_id, role (enemy, follower or shopkeeper), floor, clock, from, to, adjusted. Confirms a requested step on the next stable turn. This event accepts no game actions. |
 | link.ready, link.lost | API 1 compatibility. A ready event fires at connection if any native casting capability is available. The lost event is reserved. |
 | action.result | Private to the requesting mod. Fields below. |
 | game.saved | A native save was matched to a completed DSE checkpoint. autosave is true for the automatic slot. |
@@ -265,13 +265,27 @@ end)
 | `adaptive` | Recalculate the shortest clear cardinal route after each one-tile move. Prefer the previous direction on a tie. |
 | `intercept` | Apply adaptive routing and look for a repeated chase around a closed loop. |
 
-Dredmor handles detection, the initial path search, the first move and combat. Each later suggestion requires the same living monster on the expected tile, an active player chase, a consecutive turn and an open next tile. Player summons and shopkeepers are excluded. Teleports, diagonal moves, missed turns and floor changes invalidate the route. A stationary player normally requires only a check of the next tile.
+Dredmor handles detection, the initial path search, the first move and combat. Each later suggestion requires the same living monster on the expected tile, an active player chase, a consecutive turn and an open next tile. This policy applies to ordinary enemies by default. Teleports, diagonal moves, missed turns and floor changes invalidate the route. A stationary player normally requires only a check of the next tile.
 
 Both moving policies check terrain, blocking flags and living actors. The search covers all routes within the previous remaining length plus one step, up to a 64 by 64 window and 256 path coordinates. If reads fail, the window would be incomplete or no clear route fits, DSE drops the suggestion. The game decides whether to accept each move.
 
 `intercept` also remembers up to 32 consecutive pairs of positions per active chase. When the player and monster repeat the same simple circuit of 8–32 steps in the same direction at a fixed gap, it can double back along the observed loop to meet the moving player. This can temporarily take a longer path to the current tile. Each step rechecks the prediction. A pause, course change or obstruction cancels it. The regular shortest path takes over once the two routes meet in cost.
 
 If multiple mods register policies, `intercept` takes precedence over `adaptive`, then `fixed`. Only live registrations count. DSE keeps at most 64 routes for the current connection. Nothing about the paths or recent positions is saved. Lua cannot write positions or read native paths.
+
+To include other actors, opt in separately at load time under the same permission. Older DSE builds can still use the base policy.
+
+```lua
+dse.pursuit("intercept")
+if dse.extend_pursuit then
+    dse.extend_pursuit("followers")
+    dse.extend_pursuit("shopkeepers")
+end
+```
+
+- Followers use a fresh shortest ground route when Dredmor directs a confirmed player companion back to the player. They never predict the player's movement. The search covers a Manhattan distance of up to 24 tiles with up to 12 extra steps around obstacles. If the player is adjacent, a target changes, or the search fails, Dredmor handles movement.
+- Shopkeepers use the requested chase policy only during an active hostile pursuit of the player. Shop duties, theft detection and aggression stay under game control.
+- Each group can be registered once per mod after `dse.pursuit`. The strongest policy among mods that opt into shopkeepers applies to them. Stopping a mod revokes its requests.
 
 The read-only event fires only if DSE observes the same living actor at the suggested destination on the next stable turn. `from` and `to` contain x and y. A true `adjusted` means the route changed to follow a one-tile player move. A missed sample produces no confirmation. Listening alone never enables pursuit.
 

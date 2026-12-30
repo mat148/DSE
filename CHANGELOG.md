@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.8
+
+Mods can opt into follower and hostile shopkeeper routing with `dse.extend_pursuit`. Confirmed pursuit events now identify the actor’s role. Existing pursuit policies continue to apply to enemies by default.
+
 ## 0.40.0-alpha.7
 
 Placed containers now cover floor items behind them. When two containers overlap, the nearer one appears in front. The player can still walk in front of or behind a container. No mod update is required. Native item sparkles may still appear over furniture.
