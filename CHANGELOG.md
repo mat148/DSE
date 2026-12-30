@@ -1,5 +1,9 @@
 # DSE release notes
 
+## 0.40.0-alpha.11
+
+Followers returning to the player now route around vending machines on otherwise walkable floor. Loose items still allow passage. Mods that enable follower routing get the fix automatically.
+
 ## 0.40.0-alpha.10
 
 Launch game now lets you review an interrupted session before loading native mod content. Choose Yes to back up your current saves, archive the warning and continue. Choose No to inspect backups or Cancel to leave the warning in place. This fixes a loop that blocked launch even after you acknowledged the warning. It does not restore missing characters.

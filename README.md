@@ -1,6 +1,6 @@
 # Dredmor Script Extender
 
-**0.40.0-alpha.10 · Experimental prerelease**
+**0.40.0-alpha.11 · Experimental prerelease**
 DSE runs Lua mods alongside the original Windows version of Dungeons of Dredmor. Mods can respond to combat, add spell-bar abilities and interactive objects, and keep state across saves. You supply the game. A fresh install contains **no mods**.
 
 > DSE temporarily attaches a debugger. A crash can end the game, and changes made during play can persist in saves. Use a disposable character, independent backups and trusted mods. Native Windows acceptance is pending.
@@ -13,7 +13,7 @@ Review [what DSE changes and sends](SECURITY.md), [build and verify the package]
 
 ## Start here
 
-1. [Download the Windows or Mac CrossOver player ZIP](https://github.com/mat148/DSE/releases/tag/v0.40.0-alpha.10) or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
+1. [Download the Windows or Mac CrossOver player ZIP](https://github.com/mat148/DSE/releases/tag/v0.40.0-alpha.11) or [build from this checkout](docs/BUILD.md). GitHub's source archive contains source code. Windows users should extract the complete player ZIP to a writable folder. On Mac use DSE.app with CrossOver and its Steam bottle.
 2. [Check compatibility and back up your saves](docs/PLAYERS.md). The tested game is the 32-bit Windows build of Dredmor 1.1.4. Use windowed mode at 1×.
 3. Pick a mod below, choose **Add ZIP**, review **Details** and enable it.
 4. Choose **Launch game**. DSE starts automatically with enabled mods. Wait for the backup check before loading a character.
