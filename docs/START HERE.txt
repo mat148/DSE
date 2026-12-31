@@ -6,28 +6,11 @@ about. This unsigned alpha temporarily attaches a debugger to the game.
 A crash or forced close can end Dredmor and lose unsaved progress. Gameplay
 changes can persist in your saves. Use only mods from people you trust.
 
-RECIPE MIGRATION
-
-Pause Steam Cloud and back up the entire profile and DSE Data first.
-On upgrade, keep the original packages enabled for the first launch.
-Launch game in DSE checks all supported saves before the main menu
-and adds new public recipes. A direct Steam launch skips this step.
-
-REMOVING NATIVE MODS
-
-Back up saves, Mods and Data. Exit Dredmor and pause Steam Cloud.
-Disable the mod but keep its original ZIP installed. Choose Launch game.
-DSE checks the whole profile. Removed recipes include learned secrets.
-DSE checks for remaining items on all floors and in storage. A dropped
-item still counts. DSE will not delete it for you. Unsupported content
-can still prevent removal. Keep a copy of the ZIP for older saves.
-If blocked, re-enable the original packages. If interrupted, retry with
-the same selection. Never delete the campaign marker to force removal.
-
 INSTALL AND UPDATE
 
+Download a player ZIP from https://github.com/mat148/DSE/releases
 Windows users should extract the full ZIP to a writable directory.
-Run DSE.exe. On Mac, use DSE.app with CrossOver in ~/Applications
+Run DSE.exe. On Apple silicon, use DSE.app with CrossOver in ~/Applications
 and the Windows game installed in the Steam bottle. The Mac app uses
 ~/Library/Application Support/DSE/Current for the runtime and data.
 The app is ad hoc signed and has no Apple notarization.
@@ -74,6 +57,24 @@ DSE starts with an empty Mods folder. All examples are optional downloads.
    quit Dredmor first. With scripts alone, choose Stop DSE and wait.
    If DSE reports a problem, keep your backup and read the status message.
 
+RECIPE MIGRATION
+
+Pause Steam Cloud and back up the entire profile and DSE Data first.
+On upgrade, keep the original packages enabled for the first launch.
+Launch game in DSE checks all supported saves before the main menu
+and adds new public recipes. A direct Steam launch skips this step.
+
+REMOVING NATIVE MODS
+
+Back up saves, Mods and Data. Exit Dredmor and pause Steam Cloud.
+Disable the mod but keep its original ZIP installed. Choose Launch game.
+DSE checks the whole profile. Removed recipes include learned secrets.
+DSE checks for remaining items on all floors and in storage. A dropped
+item still counts. DSE will not delete it for you. Unsupported content
+can still prevent removal. Keep a copy of the ZIP for older saves.
+If blocked, re-enable the original packages. If interrupted, retry with
+the same selection. Never delete the campaign marker to force removal.
+
 CLOUD CONFLICTS AND OLDER SAVES
 
 Use Launch game. Wait for the backup check. If
@@ -100,8 +101,11 @@ Data/Backups/Recovery/<slot> folder. Restore it with the game closed.
 Keep sync paused until you have checked your items. Without local history,
 DSE cannot tell whether unfamiliar files belong together.
 
-After an unexpected exit, DSE can show a matching recovery ZIP when you
-start it again. Choose No and close Dredmor before loading the character.
+After an unexpected exit, close Dredmor and pause sync. Check the slot
+named in the Launch game warning. No opens Backups. Cancel stops.
+Both keep the warning. Yes backs up current files, archives the warning
+and continues without restoring anything. If a character is unexpectedly
+missing, inspect Backups before continuing.
 Pause cloud sync. Use Restore to select that ZIP in the indicated slot.
 The hint searches up to 32 recent archives for a matching checkpoint.
 Restore checks the entire archive before replacing the slot. If no match
@@ -118,8 +122,7 @@ If you need the old Lua data, use the matching DSE recovery ZIP with the
 game closed. Recovery rolls back the whole save to that point. Never
 restore a different character's archive just because its name matches.
 
-The character ID lasts across
-saves once DSE confirms a checkpoint. An unsaved ID can change on reconnect.
+The character ID lasts across saves once DSE confirms a checkpoint. An unsaved ID can change on reconnect.
 DSE leaves permadeath deletion to the game and keeps manual backups.
 
 REARRANGE MOD SKILLS
@@ -131,7 +134,7 @@ its saved position. Moving a grey power does not recharge it.
 
 BACKUPS AND RECOVERY
 
-Choose Backups under Save recovery to open Data/Backups in the manager folder.
+Choose Backups to open Data/Backups in the manager folder.
 Before monitoring a game, DSE copies the local .dredmorsave folders and
 Data/Saves checkpoints to a ZIP, verifies the files, and checks the sources
 again. Wait for the backup before loading or starting a game. If it fails,
@@ -158,7 +161,7 @@ Ignore .partial files. They were never published as complete ZIPs.
 
 1. Close Dredmor and stop DSE monitoring. Keep the manager open.
    Pause Steam Cloud sync. Make a separate copy of your current saves.
-2. Choose Restore under Save recovery. Open the correct save slot folder.
+2. Choose Restore. Open the correct save slot folder.
    Pick a complete ZIP from before the problem. Times are UTC. Only use
    your own DSE recovery ZIPs in their original folders.
 3. Confirm the slot and date. This rolls back the entire slot, including
@@ -167,7 +170,7 @@ Ignore .partial files. They were never published as complete ZIPs.
    saves and any prior checkpoint under Backups/Previous-checkpoint-*.
 4. Verify the restored character with the required mods before resuming
    sync. If you still see a previous-session warning, check your other
-   saves too. A clean DSE session clears the warning.
+   saves too. Use Launch game to review the warning.
 
 If interrupted during restoration, keep the ZIP and DSE-previous folders.
 With the game still closed you can repeat Restore. Do not load a partial
@@ -186,26 +189,18 @@ required mods installed. Verify the character before resuming cloud sync.
 
 Save while connected and wait for Mod data saved. Quit Dredmor before
 closing DSE with native mods. With scripts alone choose Stop DSE. Wait for verification or game exit. If verification fails, keep
-the log and backups. Do not force quit DSE or continue saving after an error.
+the exact message and backups. Do not force quit DSE or continue saving after an error.
 
 SAVES AND REPORTS
 
-Use Save and Continue in Dredmor while DSE is connected. Wait for
-"Mod data saved" before stopping. Field Notes should recover its counters
-when you load that save again. Back up DSE's Data\Saves with your saves.
-DSE stores separate checkpoints under its own folder. It reads game saves
-to identify matching files and never writes into them. Saving with DSE
-stopped may create a game state with no matching mod checkpoint.
+Normal saves come from Dredmor. DSE stores checkpoints under Data/Saves.
+Recipe migration can update existing save files before the main menu.
+Restore replaces a complete slot and its checkpoint. Keep matching backups.
 
-For a problem, note your
-Windows version, enabled mods, exact steps, what you expected and what
-happened. No automatic uploads take place.
+If reporting a problem, include the DSE version, Windows or CrossOver
+version, enabled mods, steps and exact error. Redact personal paths.
+Keep saves and recovery archives private.
 
-The tested target is the original 32-bit Windows executable, including on
-64-bit Windows. Only one exact game build is accepted. If a build is
-unrecognized, leave the check in place and report the message. Use one game
-instance, a regular Windows account and no other debugger. The Steam button
-opens App 98800. You can launch your own supported copy manually instead.
-
-Native Windows acceptance is pending. This is a local test build.
-For the mod format, API, limits and persistence rules see MODDING.md.
+Use one supported 32-bit Windows game instance, a regular account and no
+other debugger. Report a build mismatch instead of bypassing the check.
+Native Windows validation is pending. See MODDING.md for Lua API 1.

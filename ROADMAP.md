@@ -1,24 +1,24 @@
 # DSE roadmap
 
-**Current build — 0.39.1-alpha.4 · Unreleased preview · Lua API 1**
+**Current build — 0.40.0-alpha.12 · Public alpha · Lua API 1**
 
 The goal is to let mod authors add mechanics to the original Dungeons of Dredmor without needing a custom DSE build for each mod. Windows is the primary player platform. CrossOver is the day-to-day test environment on Mac.
 
-**Next decision — can we invite outside testers?** Complete the current platform and recovery checks in the acceptance checklist before widening the alpha. Later milestones are proposals in priority order. The numbers indicate sequence, not release dates.
+**Next priority** — Verify clean installs, recovery and disconnects on native Windows and a second Mac. The proposals below describe future work. See the release notes for shipped features.
 
 [Current API](docs/MODDING.md) · [Acceptance checklist](docs/ACCEPTANCE.md) · [Workshop playthrough](docs/WORKSHOP-PLAYTEST.md) · [Release notes](CHANGELOG.md)
 
 ## What works today
 
-0.39.1 adds on-demand GitHub release checks and installation for the launcher and mods. Private mods use local ZIP installation. Next update work includes compatibility checks, one-click rollback and signed self-updates. The original Workshop milestones below remain open.
-
-The [0.39 content preview](docs/PLAYTEST-039.md) combines multiple DSE packages in a prepared offline profile. Windows, Steam deployment, existing saves and unchanged classic imports remain open.
+- The launcher installs DSE packages from ZIPs and checks [public GitHub releases](docs/GITHUB.md) for updates. Private packages still require manual installation.
+- [Steam campaigns](docs/CAMPAIGNS.md) support staged native content, recipe migration for supported existing characters and dependency checks before removal. This remains experimental.
+- Lua mods can request [companion controls](docs/MODDING.md#companion-orders) and [pursuit assistance](docs/MODDING.md#monster-pursuit). Returning followers check the current collision state of objects along proposed routes.
 
 The [Arcane Workshop](https://github.com/mat148/DSE-Arcane-Workshop) playthrough demonstrated a scripted resource, three hotbar abilities, equipment bonuses, a quest, an animated gate, a summon and saved progress in the original game under CrossOver. A separate chase confirmed three redirected steps around a gate.
 
 There are limits. Scripts can invoke supported native effects and items. A scripted quest can track its own objectives. The current API cannot freely define native skill trees, rewrite the game's quest journal or regenerate a floor. Custom objects occupy existing tiles.
 
-## 0.38 · Prepare a private beta
+## Public alpha validation
 
 Use disposable characters and independent backups. Record the build, platform, DLC, steps, expected result and actual outcome for each test in the [acceptance checklist](docs/ACCEPTANCE.md).
 
@@ -39,11 +39,11 @@ The player installation stays empty. [DSE Starter](https://github.com/mat148/DSE
 
 For each milestone, build one small playable example first. Test it in the original game with the feature enabled and disabled. If the example needs an exception for one particular mod, revise the API or defer the feature. Keep new demonstrations outside the player installation.
 
-### 0.39 · Mod installation and compatibility
+### Mod installation and compatibility
 
 **Player goal** — Manage classic XML mods and Lua mods together. Keep existing mods unchanged and let authors add optional scripting later.
 
-Today Dredmor loads XML content separately. DSE scripts can respond to supported content in the running game, but DSE cannot identify its Workshop source. These steps are proposed for 0.39.
+Today Dredmor loads XML content separately. DSE scripts can respond to supported content in the running game, but DSE cannot identify its Workshop source. The following Workshop features are still proposals.
 
 | Milestone ID | Milestone | How to verify it |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Today Dredmor loads XML content separately. DSE scripts can respond to supported
 
 **Playtest** — Install two compatible mods, try a conflicting version, remove a required companion and introduce a Lua error. The launcher identifies each affected package, leaves the known-good installation recoverable and explains how to proceed.
 
-### 0.40 · Custom abilities, resources and equipment
+### Custom abilities, resources and equipment
 
 **Author goal** — Build a character archetype without adding special cases to DSE.
 
@@ -72,7 +72,7 @@ Today Dredmor loads XML content separately. DSE scripts can respond to supported
 
 **Playtest** — Equip a relic that grants a targeted power. Miss, cancel, cast, unequip and reload. Only a confirmed action spends the resource. The bonus and ability disappear when the relic is removed. Test a second mod using the same API.
 
-### 0.41 · In-game interfaces and quality of life
+### In-game interfaces and quality of life
 
 **Author goal** — Create a usable in-game panel without writing a custom renderer for each mod.
 
@@ -81,16 +81,16 @@ Today Dredmor loads XML content separately. DSE scripts can respond to supported
 
 **Playtest** — Open a custom equipment browser alongside inventory and crafting. Drag it, inspect overlapping items, switch focus and close it. One click produces one action. Disconnect restores the original UI.
 
-### 0.42 · Monster behavior, companions and bosses
+### Monster behavior, companions and bosses
 
 **Author goal** — Give individual creatures distinct decisions and reactions.
 
-- Explore per-creature targeting, retreat, pursuit and species-specific disposition. Treat follower navigation as a separate behavior to verify.
+- Explore per-creature targeting, retreat, pursuit and species-specific disposition. Extend tests for crowded rooms and multiple returning followers.
 - Add encounter phases driven by verified damage and health thresholds. Distinguish ownership, friendliness and hostility when targeting companions.
 
 **Playtest** — A boss retreats at half health and summons help once. A follower navigates around water to rejoin the player. An enemy behind a wall stays unaware until it has a valid reason to engage. Reload mid-encounter and verify that the phase does not replay.
 
-### 0.43 · Quests and dungeon encounters
+### Quests and dungeon encounters
 
 **Author goal** — Connect multiple rooms and floors into a persistent, branching encounter.
 
@@ -116,4 +116,4 @@ A stable release depends on reliability and a documented API. The research proje
 - Document API compatibility, deprecation, migration and rollback. Verify that an existing API 1 mod still works or has an explicit migration path.
 - Have an independent developer build a mod from the template and a tester install, update and remove it using only the published guides.
 - Resolve outstanding save and disconnect failures. Compare performance with the 0.38 baseline and document accepted limits.
-- Before any public distribution, review repository history, licenses, artwork, third-party notices, signing and release checksums. Make a separate decision about public visibility.
+- Before a stable release, repeat the review of repository history, licenses, artwork, third-party notices, signing and release checksums.

@@ -11,11 +11,11 @@
 
 DSE launches the installed executable directly with a separate working directory. No Steam game files or classic mod selections are rewritten by DSE. Dredmor still reads and writes its normal profile. A Steam shortcut, another computer or a different DSE Data folder bypasses this protection.
 
-Data/campaign-content.json records the ordered content fingerprint, the backup path and one digest per existing save slot. A new slot or changed .dat file locks the profile to the native content set. DSE allows recipe additions when every previous recipe remains unchanged in relative order and all other native content stays identical. Keep the original packages and campaign marker. Do not delete the marker to force a launch.
+Data/campaign-content.json records the ordered content fingerprint, the backup path and one digest per existing save slot. A new slot or changed .dat file triggers checks before the native content set can change. See [removal rules](#removing-native-mods). DSE allows recipe additions when every previous recipe remains unchanged in relative order and all other native content stays identical. Keep the original packages and campaign marker. Do not delete the marker to force a launch.
 
 ## Existing characters
 
-When upgrading from alpha.2, launch once with the original enabled packages before adding more recipes. **Launch game** checks all supported saves in the profile before the main menu, including characters you do not select. Starting DSE after opening the game through Steam skips migration.
+When upgrading from 0.40.0-alpha.2, launch once with the original enabled packages before adding more recipes. **Launch game** checks all supported saves in the profile before the main menu, including characters you do not select. Starting DSE after opening the game through Steam skips migration.
 
 For packages with recipes, DSE checks seven crafting lists on each active floor against the game, DSE packages and embedded mods. It adds public recipes, preserves learned secrets and keeps undiscovered secrets hidden. Existing entries retain their order even when their numbers change. Repeat launches skip current lists. Skills and other unlocks are outside this migration.
 
@@ -23,7 +23,7 @@ DSE checks the whole profile before replacing any floor. It prepares recovery co
 
 ## Removing native mods
 
-1. Save while connected and quit Dredmor. Pause Steam Cloud and back up the profile, Mods and Data together. On upgrade from alpha.3 launch once with the original selection first.
+1. Save while connected and quit Dredmor. Pause Steam Cloud and back up the profile, Mods and Data together. On upgrade from 0.40.0-alpha.3 launch once with the original selection first.
 2. Disable the mod in DSE and **keep its original ZIP installed**. Use **Launch game**. The toggle alone changes the next launch selection. DSE needs the old definitions to verify the change. Do not combine removal with installation or updates.
 3. On success, verify all characters before removing the disabled ZIP. Keep a copy for older saves and backups. If blocked, re-enable the original packages. If interrupted during removal, leave the packages installed and retry with the same selection. Never delete the campaign marker to bypass a warning.
 
@@ -39,11 +39,10 @@ DSE cannot prevent a direct Steam launch, a crash or a forced quit. If DSE unexp
 
 ## CrossOver evidence
 
-With alpha.4, a played copy with 17 embedded mods loaded, saved and reopened in the original game after storage removal. The inventory, equipped items, hotbar and gold matched. Saved examples with a crafted, placed or packed container blocked removal without changing their slots. A separate item and recipe package was removed in stages alongside the storage package. The final DAT hashes matched the initial hashes. Stop DSE and window close were intercepted while the native game ran.
-
+With 0.40.0-alpha.4, a played copy with 17 embedded mods loaded, saved and reopened in the original game after storage removal. The inventory, equipped items, hotbar and gold matched. Saved examples with a crafted, placed or packed container blocked removal without changing their slots. A separate item and recipe package was removed in stages alongside the storage package. The final DAT hashes matched the initial hashes. Stop DSE and window close were intercepted while the native game ran.
 
 An isolated bottle used a copy of the Windows Steam executable and data with Cloud and Workshop sync off. Sun Token, Cold Spark and a separate storage package registered together. A plain campaign and a copied campaign with 17 embedded mod files loaded, saved and reloaded. Switching between them via Load Games also worked. The second campaign matched the stock player inventory by name and count, equipment and hotbar, but nine item subtype numbers moved by two. A repeat launch preserved the baseline and the guard rejected removing content after saving.
 
-In alpha.3, a plain save and a save with 17 embedded mods migrated in an isolated bottle. Across multiple package additions, including one inserted before the original package, all 500 prior entries on the modded character matched their original definitions in order. Five public recipes appeared and one hidden recipe stayed hidden. Anvil and grinder crafting worked, and a crafted item survived a save and restart.
+In 0.40.0-alpha.3, a plain save and a save with 17 embedded mods migrated in an isolated bottle. Across multiple package additions, including one inserted before the original package, all 500 prior entries on the modded character matched their original definitions in order. Five public recipes appeared and one hidden recipe stayed hidden. Anvil and grinder crafting worked, and a crafted item survived a save and restart.
 
 Live Steam client handoff, Cloud, active Workshop downloads and conflicts, all floors, native Windows, and skill and monster behavior still need acceptance tests. No DSE package can be assumed compatible solely because its XML loaded.

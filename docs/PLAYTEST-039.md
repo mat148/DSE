@@ -1,4 +1,6 @@
-# Content test in CrossOver
+# Archived CrossOver content test for 0.39.1
+
+> This page records an older development setup. For current releases use the [player guide](PLAYERS.md) and [campaign instructions](CAMPAIGNS.md). The current launcher connects automatically.
 
 This is an offline development profile for the supported Windows build with Wizardlands. The app does not supply the game or provision a bottle. A prepared Mac needs a separate DSEContent bottle with local Documents, an offline game copy in C:\ContentGame, a pristine copy of its expansion3 directory in C:\ContentBase and an empty native mods directory. Turn off Steam Cloud and Workshop in this copy. Never point either directory at Steam or a campaign.
 

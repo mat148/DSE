@@ -1,6 +1,27 @@
 # Release acceptance
 
-## 0.39.1 alpha 4 candidate
+## 0.40.0-alpha.12
+
+**Public alpha. Native Windows acceptance is pending.** These checks cover the supported Windows executable under CrossOver. Live scenarios ran during development of this release. The automated suite ran again on the release build.
+
+| Check | Result |
+| --- | --- |
+| Release packages | Verified Windows x86 and Apple silicon CrossOver ZIP checksums, Mac wrapper installation and launch through CrossOver. |
+| Automated tests | 51 passed in CrossOver, including mixed piles, changing collision flags, alternate routes, sealed exits and off-route loot. |
+| Content audit | An isolated room contained all 751 loose items from the base game and three expansions. All were passable. Matching decorative objects with different collision settings behaved differently. |
+| Live movement | With both pursuit and companion controls enabled on a copied save, the follower walked around shelves and over open chests. All five requested steps were confirmed. DSE detached cleanly. |
+
+The item audit checked collision flags. It did not walk a follower over every item or validate every third-party mod. See [campaign evidence](CAMPAIGNS.md#crossover-evidence) for earlier migration and removal checks.
+
+## Checks before recommending everyday use
+
+- [ ] On native Windows and a second Mac, install from release assets, add a mod, launch, save, disconnect and reload. Check rollback after an interrupted update.
+- [ ] With pursuit and storage together, fill and move containers, transfer stacks, restart and verify names, counts and character isolation. Test interrupted saves and recovery on copies.
+- [ ] Check real Steam Cloud conflicts and active Workshop downloads separately from local file tests.
+
+Record the exact build, OS, DLC, enabled packages and results for each run. Use isolated profiles and keep saves private.
+
+## Historical checklist for 0.39.1-alpha.4
 
 CrossOver downloaded all four companion packages and verified ZIP replacements, retained backups and renewed approval requirements on test installations. Simulated failures exercised file rollback. Native Windows and sudden power loss during replacement remain unverified.
 
@@ -13,7 +34,7 @@ Record a separate result for each platform and build. Preserve failures and skip
 
 ## Historical results from 0.38 alpha 3
 
-The older storage setup below used two packages. Follow [Content test](PLAYTEST-039.md) for the current single-package preview.
+The older storage setup below used two packages. Use the [campaign guide](CAMPAIGNS.md) for current single-package installations.
 
 See the [roadmap](../ROADMAP.md) for priorities and release criteria.
 

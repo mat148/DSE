@@ -1,6 +1,6 @@
 # Installing and updating DSE
 
-Download the [release](https://github.com/mat148/DSE/releases) for your platform. The Windows ZIP includes DSE.exe, guides and licenses. Extract the whole folder. The Apple silicon ZIP includes DSE.app for CrossOver. Replace the old app while DSE and the game are closed. Builds before 0.39.1-alpha.4 need this manual upgrade once.
+Download the [release](https://github.com/mat148/DSE/releases) for your platform. The Windows ZIP includes DSE.exe, guides and licenses. Extract the whole folder. For a manual Windows upgrade, close DSE and Dredmor and back up the existing installation and saves. Copy Mods and Data together into the new folder. Use only one installation at a time. The Apple silicon ZIP includes DSE.app for CrossOver. Replace the old app while DSE and the game are closed. Builds before 0.39.1-alpha.4 need this manual upgrade once.
 
 ## Updating from the launcher
 
